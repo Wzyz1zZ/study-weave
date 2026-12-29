@@ -11,8 +11,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import store as s
 import print_snapshot
+import store as s
 import study
 import web
 
@@ -156,6 +156,172 @@ class Ledger(Fixture):
         self.assertFalse(s.history(self.db, self.cid))
 
 
+class ReviewDay(Fixture):
+    def test_budget_resets_and_does_not_charge_twice(self):
+        day = date(2026, 1, 5)
+        today = lambda: s.state(self.db, self.cid, day)
+        s.set_budget(self.db, self.cid, 15, day)
+        self.assertEqual(today()["queue"], ["K01", "K02"])
+        self.answer("K01", 2, 0, day)
+        self.answer("K01", 0, 1, day)
+        self.assertEqual(today()["daily"]["used"], 8)
+        self.assertEqual(today()["queue"], ["K02"])
+        self.answer("K02", 0, 0, day)
+        self.assertEqual(today()["daily"]["remaining"], 0)
+        self.assertEqual(today()["queue"], [])
+        tomorrow = s.state(self.db, self.cid, day + timedelta(days=1))
+        self.assertEqual(tomorrow["daily"]["limit"], 25)
+        self.assertEqual(tomorrow["daily"]["used"], 0)
+        self.assertEqual(tomorrow["units"][0]["index"], 0)
+        self.assertEqual(tomorrow["queue"][0], "K01")
+        self.assertEqual(s.set_budget(self.db, self.cid, 5, day)["queue"], [])
+        for invalid in (-1, 1441, True, 1.25):
+            with self.assertRaises(ValueError):
+                s.set_budget(self.db, self.cid, invalid, day)
+
+    def test_teacher_priority_deadline_and_short_day(self):
+        day = date(2026, 1, 5)
+        self.plan["units"][2]["priority"] = True
+        cid = s.save_plan(self.db, dict(self.plan, id="short", deadline="2026-01-08"))
+        self.assertEqual(s.set_budget(self.db, cid, 10, day)["queue"], ["K03"])
+        self.assertEqual(s.set_budget(self.db, cid, 2, day)["queue"], [])
+        for i in range(2):
+            s.record(
+                self.db,
+                cid,
+                "K01",
+                f"d{i}",
+                revision=i,
+                choice=1 - i,
+                today=day + timedelta(days=i),
+            )
+        self.assertEqual(s.current(self.db, cid, "K01")["due"], "2026-01-07")
+        self.assertEqual(
+            s.state(self.db, cid, day + timedelta(days=2))["queue"][0], "K01"
+        )
+
+    def test_guess_hint_and_consulted_require_new_attempt(self):
+        day = date(2026, 2, 8)
+        for i, kwargs in enumerate(
+            [
+                {"confidence": "guess"},
+                {"confidence": "unsure"},
+                {"hints": 1},
+                {"consulted": True},
+            ]
+        ):
+            cid = s.save_plan(self.db, dict(self.plan, id=f"guess{i}"))
+            params = dict(revision=0, choice=1, shown=0, today=day, **kwargs)
+            r = s.record(self.db, cid, "K01", "a", **params)
+            self.assertEqual(r, s.record(self.db, cid, "K01", "a", **params))
+            with self.assertRaises(ValueError):
+                s.record(self.db, cid, "K01", "a", revision=0, choice=1, today=day)
+            st = s.state(self.db, cid, day)
+            self.assertEqual(st["daily"]["independent"], 0)
+            self.assertEqual(st["units"][0]["status"], "待独立验证")
+            self.assertEqual(st["activeErrors"], [])
+            later = day + timedelta(days=1)
+            self.assertEqual(s.state(self.db, cid, later)["units"][0]["index"], 0)
+            with self.assertRaises(ValueError):
+                s.record(
+                    self.db, cid, "K01", "b", choice=0, revision=1, shown=1, today=later
+                )
+            s.record(
+                self.db, cid, "K01", "b", choice=1, revision=1, shown=0, today=later
+            )
+            self.assertEqual(s.current(self.db, cid, "K01")["streak"], 1)
+            self.assertEqual(
+                s.state(self.db, cid, later)["units"][0]["retryIndices"], []
+            )
+
+    def test_legacy_row_and_repeated_error(self):
+        self.answer("K01", 2)
+        raw = s.history(self.db, self.cid)[0]
+        old = {
+            key: raw[key]
+            for key in (
+                "mode",
+                "question",
+                "choice",
+                "revision",
+                "answer",
+                "correct",
+                "expected",
+                "why",
+                "source",
+            )
+        }
+        self.db.execute("UPDATE attempts SET detail=?", (s.dump(old),))
+        self.assertEqual(s.state(self.db, self.cid)["history"][0]["index"], 0)
+        s.record(self.db, self.cid, "K01", "wrong2", choice=2, revision=1, retry=0)
+        s.record(
+            self.db, self.cid, "K01", "help", choice=1, revision=2, retry=0, hints=1
+        )
+        self.assertEqual(s.state(self.db, self.cid)["activeErrors"], ["wrong2"])
+        s.record(self.db, self.cid, "K01", "solved", choice=1, revision=3, retry=0)
+        self.assertEqual(s.state(self.db, self.cid)["activeErrors"], [])
+        self.assertEqual(len(s.history(self.db, self.cid)), 4)
+        self.assertNotIn("index", s.history(self.db, self.cid)[0])
+
+    def test_manual_question_identity(self):
+        row = dict(
+            real=True,
+            question="算路程",
+            answer="3m",
+            expected="6m",
+            why="相乘",
+            source="题册 1",
+            correct=False,
+        )
+
+        def record(event, **kw):
+            s.record(self.db, self.cid, "K01", event, manual=dict(row, **kw))
+
+        record("paper")
+        self.db.commit()
+        with patch.object(sys, "argv", ["sw", "today", self.cid]):
+            next_item = study.main()["next"]
+        self.assertEqual(next_item["mode"], "review")
+        self.assertEqual(next_item["question"], {"q": "算路程"})
+        self.assertNotIn("index", next_item)
+        record("other", correct=True, source="题册 2", answer="6m")
+        record("help", correct=True, consulted=True, answer="6m")
+        self.assertEqual(s.state(self.db, self.cid)["activeErrors"], ["paper"])
+        record("fixed", correct=True, answer="6m")
+        self.assertEqual(s.state(self.db, self.cid)["activeErrors"], [])
+
+    def test_export_counts_evidence_and_correction(self):
+        s.set_budget(self.db, self.cid, 8)
+        self.answer("K01", 2)
+        s.record(
+            self.db, self.cid, "K01", "tip", choice=1, revision=1, retry=0, hints=2
+        )
+        s.record(self.db, self.cid, "K01", "done", choice=1, revision=2, retry=0)
+        root = self.root / "summary"
+        study.export(self.db, self.cid, root)
+        log = next(root.rglob("学习记录.md")).read_text(encoding="utf8")
+        self.assertIn("提示 2 次", log)
+        self.assertIn("独立答对", log)
+        self.assertIn(
+            "已独立订正", next(root.rglob("错题本.md")).read_text(encoding="utf8")
+        )
+        plan = next(root.rglob("备考计划.md")).read_text(encoding="utf8")
+        self.assertIn("今天暂缓", plan)
+        self.assertNotIn("本轮优先顺序", plan)
+
+    def test_today_is_compact(self):
+        with patch.object(sys, "argv", ["sw", "today", self.cid]):
+            today = study.main()
+        self.assertEqual(today["next"]["index"], 0)
+        for unwanted in ["key", "why", "lesson", "hints", "quiz", "history"]:
+            self.assertNotIn(unwanted, today["next"])
+        self.assertNotIn("history", today)
+        with self.db:
+            s.set_budget(self.db, self.cid, 0)
+        with patch.object(sys, "argv", ["sw", "today", self.cid]):
+            self.assertIsNone(study.main()["next"])
+
+
 class LocalAPI(Fixture):
     def setUp(self):
         super().setUp()
@@ -174,11 +340,53 @@ class LocalAPI(Fixture):
         h.request(
             method,
             path,
-            s.dump(data) if data else None,
+            s.dump(data).encode("utf8") if data else None,
             {"Content-Type": "application/json", "Origin": web.URL, **headers},
         )
         r = h.getresponse()
         return r.status, json.loads(r.read())
+
+    def test_generate_preview_and_import_without_overwrite(self):
+        with patch.object(
+            web, "answer", return_value=dict(text=s.dump(self.plan))
+        ) as ai:
+            code, payload = self.request(
+                "POST", "/api/generate", dict(title="课程草稿", minutes=15)
+            )
+        self.assertEqual(code, 200)
+        self.assertTrue(ai.call_args.kwargs["planning"])
+        draft = payload["plan"]
+        self.assertNotEqual(draft["id"], self.cid)
+        self.assertEqual(len(s.courses(self.db)), 1)
+        self.assertEqual(self.request("POST", "/api/import", draft)[0], 200)
+        self.assertEqual(len(s.courses(self.db)), 2)
+        self.assertEqual(
+            self.request("POST", "/api/import", dict(draft, title="尝试覆盖"))[0], 400
+        )
+        self.assertEqual(self.request("POST", "/api/import", s.demo())[0], 400)
+        with patch.object(web, "answer", return_value=dict(text="unusable")):
+            self.assertEqual(
+                self.request("POST", "/api/generate", dict(title="坏数据"))[0], 400
+            )
+        self.assertEqual(len(s.courses(self.db)), 2)
+
+    def test_web_budget_and_untrusted_choice(self):
+        st = self.request("POST", "/api/course/budget", dict(minutes=15))[1]
+        self.assertEqual(st["queue"], ["K01", "K02"])
+        for bad in [
+            dict(confidence="bad"),
+            dict(consulted=1),
+            dict(shown=1),
+            dict(hints=9),
+            dict(retry=1),
+        ]:
+            code, _ = self.request(
+                "POST",
+                "/api/course/answer",
+                dict(unit="K01", choice=1, revision=0, event="web", **bad),
+            )
+            self.assertEqual(code, 400)
+        self.assertFalse(s.history(self.db, self.cid))
 
     def test_cross_origin(self):
         self.assertEqual(
@@ -205,7 +413,21 @@ class LocalAPI(Fixture):
         self.assertEqual(s.notes(self.db, self.cid)[0]["summary"], "insight")
         self.answer("K02", 2, 1)
         st = self.request("GET", "/api/course/state")[1]
-        self.assertEqual(st["units"][1]["status"], "已答对")
+        self.assertEqual(st["units"][1]["status"], "原题待复做")
+        self.assertEqual(st["activeErrors"], ["web"])
+        item = self.request("GET", "/api/course/retry?unit=K02&index=0")[1]
+        self.assertEqual(item["revision"], 2)
+        self.assertNotIn("key", item["question"])
+        ret = self.request(
+            "POST",
+            "/api/course/answer",
+            dict(unit="K02", choice=0, revision=2, shown=0, retry=0, event="web2"),
+        )[1]
+        self.assertEqual(ret["state"]["activeErrors"], [])
+        self.assertEqual(ret["state"]["units"][1]["status"], "已答对")
+        self.assertEqual(
+            self.request("GET", "/api/course/retry?unit=K02&index=0")[0], 400
+        )
         self.assertEqual(len(st["history"]), 2)
 
 

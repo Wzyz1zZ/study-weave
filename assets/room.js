@@ -43,7 +43,11 @@ let state,
   seq = 0,
   ai = false,
   busy = false;
-let messageTimer, lastStamp;
+let messageTimer,
+  lastStamp,
+  retry = null,
+  mode = "study",
+  pendingOnly = true;
 function toast(msg) {
   $("toast").textContent = msg;
   $("toast").hidden = false;
@@ -184,25 +188,50 @@ function pathList() {
     )
     .join("");
 }
+function quizMode() {
+  return mode === "recall";
+}
 function review() {
-  return `<section class="panel quiz" id="quiz"><div class="spread"><h2>随堂自测</h2><small>单选 · ${unit.id}</small></div>
-  <h3>${rich(unit.question.q)}</h3>
-  ${unit.question.choices.map((c, i) => `<button class="choice" aria-pressed="false" data-choice="${i}"><b>${String.fromCharCode(65 + i)}</b><span>${rich(c)}</span></button>`).join("")}
-  <button class="solid" id="submit" disabled>提交答案</button></section>`;
+  return `<section class="panel quiz" id="quiz"><div class="spread">
+    <h2>${retry != null ? "原题复做" : quizMode() ? "先试着回忆" : "随堂自测"}</h2>
+    <small>单选 · ${unit.id}</small></div>
+    ${unit.writtenReview && retry === null ? `<div class="clue"><b>还有一道主观题待复做</b><p>${rich(unit.writtenReview.q)}</p><small>${esc(unit.writtenReview.source)} · 将解题过程交给 Codex 核对。下方单选题另计。</small></div>` : ""}
+    <h3>${rich(unit.question.q)}</h3>
+    ${
+      quizMode()
+        ? `<p class="recallTip">先在心里说出答案，再看选项。需要时可以分步看提示。</p>
+    <button class="border" id="reveal">显示选项 ↓</button>`
+        : ""
+    }
+    <div id="answers" ${quizMode() ? "hidden" : ""}>
+    ${unit.question.choices.map((c, i) => `<button class="choice" aria-pressed="false" data-choice="${i}"><b>${String.fromCharCode(65 + i)}</b><span>${rich(c)}</span></button>`).join("")}
+    <fieldset class="confidence"><legend>有多大把握？<small>可选</small></legend>
+    ${["猜的", "不太确定", "有把握"].map((v, i) => `<button data-level="${["guess", "unsure", "sure"][i]}" aria-pressed="false">${v}</button>`).join("")}</fieldset>
+    </div>
+    <div id="tips" aria-live="polite"></div>
+    ${unit.hints?.length ? `<button id="hint" class="hintBtn">给我一点提示　＋</button>` : ""}
+    <button class="solid" id="submit" disabled ${quizMode() ? "hidden" : ""}>提交答案</button></section>`;
 }
 function room() {
   const u = unit;
-  return `<div class="over">LESSON　${pad(state.units.indexOf(u) + 1)} <span> / </span> ${pad(state.units.length)}　${chip(u.status)}</div>
-  <div class="spread"><h1>${esc(u.title)}</h1><a class="action solid" href="${tutor(u)}">图解与追问　↗</a></div>
-  <div class="sub">${esc(u.source)}　·　预计 ${u.minutes} 分钟</div>
-  <div class="cols"><div><section class="panel"><div class="spread"><h2>${u.visual === "slider" ? "机构实验室" : "分步讲解"}</h2><small>${u.visual === "slider" ? "拖动角度，观察运动" : "按自己的节奏学习"}</small></div>
-  <p>${rich(u.lesson)}</p>
-  ${u.visual === "slider" ? mechanism() : safeGraphic(u.svg)}
-  <div class="step" id="step"></div>
-  <div class="spread"><button id="prev" class="border">← 上一步</button><small id="page"></small><button class="border" id="next">下一步 →</button></div>
-  <div class="line spread"><small>${u.questions} 条问答与复述</small><a class="link" href="${tutor(u)}">选中追问或用自己的话复述 →</a></div>
-  </section></div><div>${review()}
-  <section class="panel"><div class="spread"><h2>课程目录</h2><small>${state.units.length} 节</small></div>${pathList()}</section></div></div>`;
+  const recall = quizMode();
+  const lesson = `<div class="panel lecture">
+    <div class="spread"><h2>${u.visual === "slider" ? "机构实验室" : "分步讲解"}</h2>
+    <small>${u.visual === "slider" ? "拖动角度，观察运动" : "按自己的节奏学习"}</small></div>
+    <p>${rich(u.lesson)}</p>
+    ${u.visual === "slider" ? mechanism() : safeGraphic(u.svg)}
+    <div class="step" id="step"></div>
+    <div class="spread"><button id="prev" class="border">← 上一步</button><small id="page"></small><button class="border" id="next">下一步 →</button></div>
+    <div class="line spread"><small>${u.questions} 条问答与复述</small><a class="link" href="${tutor(u)}">选中追问或用自己的话复述 →</a></div>
+  </div>`;
+  const path = `<section class="panel"><div class="spread"><h2>课程目录</h2><small>${state.units.length} 节</small></div>${pathList()}</section>`;
+  const focus = `<div class="panel focus"><div class="over">RECALL</div><h2>先独立想，再对照讲解</h2><p>讲解暂时收起。看过提示或把握不大的题，会在明天再检查一次。</p><button id="consult" class="border">展开讲解</button></div>`;
+  return `<div class="over">LESSON　${pad(state.units.findIndex((item) => item.id === u.id) + 1)} <span> / </span> ${pad(state.units.length)}　${chip(u.status)}${u.priority ? chip("优先") : ""}</div>
+    <div class="spread"><h1>${esc(u.title)}</h1>
+    <div class="actions">${!recall ? `<a class="action border" href="${route(u.id, "recall")}">先自测</a>` : ""}
+    <a class="action solid" href="${tutor(u)}">图解与追问　↗</a></div></div>
+    <div class="sub">${esc(u.source)}　·　预计 ${u.minutes} 分钟</div>
+    <div class="cols ${recall ? "recalling" : ""}">${recall ? `<div>${review()}<div id="fold" hidden>${lesson}</div></div><div>${focus}${path}</div>` : `<div>${lesson}</div><div>${review()}${path}</div>`}</div>`;
 }
 function paintStep() {
   const total = unit.steps.length;
@@ -211,6 +240,49 @@ function paintStep() {
   $("page").textContent = step + 1 + " / " + total;
   $("prev").disabled = !step;
   $("next").textContent = step + 1 === total ? "去自测 ↗" : "下一步 →";
+}
+function completed(a) {
+  const next = state.queue[0];
+  const verify =
+    a.correct &&
+    (a.hints || a.consulted || ["guess", "unsure"].includes(a.confidence));
+  const original = unit.status === "原题待复做";
+  const high = !a.correct && a.confidence === "sure";
+  const label = !a.correct
+    ? "已加入错题本"
+    : verify
+      ? "答对了，再巩固一次"
+      : original
+        ? "这道题答对了"
+        : "答对了";
+  const reason = high
+    ? "你对这题有把握，建议先对照条件找到判断分歧。"
+    : verify
+      ? "看过提示、查过讲解或把握不足，明天再独立试一次。"
+      : original
+        ? "还有原题待独立复做，本次结果已保留。"
+        : "";
+  $("quiz").innerHTML =
+    `<div class="spread"><h2>${label}</h2>${chip(unit.status)}</div>
+    <div class="result ${a.correct ? "ok" : "miss"}"><b>你选了「${rich(a.answer)}」</b>
+    ${!a.correct ? "<p>参考答案　" + rich(a.expected) + "</p>" : ""}<p>${rich(a.why)}</p></div>
+    ${reason ? "<p>" + reason + "</p>" : ""}
+    <p>${a.correct ? "下次检查　" + unit.due : "可回看图解，再独立重试。原题会保留到你独立答对。"} </p>
+    <a class="link" href="${tutor(unit)}${a.correct ? "" : "?review=1"}">${a.correct ? "去复述，验证理解" : "带着这道错题看图解"} →</a>
+    <button class="solid" id="again">${!next ? "查看今日小结" : next === unit.id ? "再练一次" : "继续下一节"} →</button>
+    ${next ? '<button class="quiet" id="pauseDay">今天先到这里</button>' : ""}`;
+  if ($("pauseDay"))
+    $("pauseDay").onclick = () => (location.hash = route(unit.id, "plan"));
+  $("again").onclick = () => {
+    const target = route(next || unit.id, next ? "learn" : "plan");
+    if (location.hash === target) load();
+    else location.hash = target;
+  };
+  if ($("fold")) {
+    $("fold").hidden = false;
+    $("consult")?.closest(".panel")?.remove();
+  }
+  if (innerWidth < 971) $("quiz").scrollIntoView({ block: "start" });
 }
 function practice() {
   wireMotion();
@@ -224,13 +296,87 @@ function practice() {
       step++;
       paintStep();
     } else {
-      document.querySelector(".choice")?.focus();
+      ($("reveal") || document.querySelector(".choice"))?.focus();
       $("quiz").scrollIntoView({ block: "center" });
     }
   };
-  let choice;
+  let choice,
+    hints = 0,
+    confidence = "unspecified",
+    consulted = false;
+  // Keep assistance attached to this attempt through reloads and tab changes.
+  const aidKey = [
+    "study-weave",
+    state.today,
+    state.id,
+    unit.id,
+    unit.revision,
+    unit.index,
+  ].join("/");
+  function remember() {
+    try {
+      sessionStorage.setItem(aidKey, JSON.stringify({ consulted, hints }));
+    } catch {
+      /* Storage is optional. */
+    }
+  }
   const event = crypto.randomUUID();
   const buttons = [...document.querySelectorAll(".choice")];
+  if ($("consult"))
+    $("consult").onclick = () => {
+      consulted = true;
+      remember();
+      $("fold").hidden = false;
+      $("consult").closest(".panel").remove();
+      $("fold").scrollIntoView({ block: "start" });
+    };
+  if ($("reveal"))
+    $("reveal").onclick = () => {
+      $("reveal").remove();
+      $("answers").hidden = false;
+      $("submit").hidden = false;
+      buttons[0].focus();
+    };
+  if ($("hint"))
+    $("hint").onclick = () => {
+      if (busy) return;
+      $("tips").insertAdjacentHTML(
+        "beforeend",
+        `<p class="clue"><b>提示 ${hints + 1}</b>　${rich(unit.hints[hints])}</p>`,
+      );
+      hints++;
+      remember();
+      if (hints === unit.hints.length) $("hint").hidden = true;
+      else $("hint").textContent = "再提示一步　＋";
+    };
+  try {
+    const previous = JSON.parse(sessionStorage.getItem(aidKey));
+    consulted = previous?.consulted === true;
+    const count = Math.min(previous?.hints || 0, unit.hints.length);
+    for (let i = 0; i < count; i++) $("hint").click();
+    if (consulted)
+      $("tips").insertAdjacentHTML(
+        "beforeend",
+        "<small>本次已查看讲解，答对后会再安排独立验证。</small>",
+      );
+  } catch {
+    /* A private browser may block session storage. */
+  }
+  const levels = [...document.querySelectorAll("[data-level]")];
+  levels.forEach(
+    (b) =>
+      (b.onclick = () => {
+        if (busy) return;
+        confidence =
+          confidence === b.dataset.level ? "unspecified" : b.dataset.level;
+        levels.forEach((x) =>
+          x.setAttribute(
+            "aria-pressed",
+            String(x.dataset.level === confidence),
+          ),
+        );
+      }),
+  );
   buttons.forEach(
     (b) =>
       (b.onclick = () => {
@@ -251,24 +397,23 @@ function practice() {
         event,
         revision: unit.revision,
         choice,
+        hints,
+        confidence,
+        consulted,
+        shown: unit.index,
+        retry,
       });
+      try {
+        sessionStorage.removeItem(aidKey);
+      } catch {}
       if (req !== seq) return;
-      const a = reply.result;
       state = reply.state;
       unit = state.units.find((u) => u.id === unit.id);
-      const next = state.queue[0];
+      retry = null;
       lastStamp = null;
+      history.replaceState(null, "", route(unit.id));
       render();
-      $("quiz").innerHTML =
-        `<div class="spread"><h2>${a.correct ? "答对了" : "已加入错题本"}</h2>${chip(unit.status)}</div>
-        <div class="result ${a.correct ? "ok" : "miss"}"><b>你选了「${esc(a.answer)}」</b><p>${rich(a.why)}</p></div>
-        <p>${a.correct ? "下次复习　" + unit.due : "订正已排在新课前。可先回看图解，再独立重试。"}</p>
-        <a class="link" href="${tutor(unit)}${a.correct ? "" : "?review=1"}">${a.correct ? "去复述，验证理解" : "带着这道错题看图解"} →</a>
-        <button class="solid" id="again">${!next ? "查看复习计划" : next === unit.id ? "再练一次" : "继续下一节"} →</button>`;
-      $("again").onclick = () => {
-        if (next === unit.id) load();
-        else location.hash = route(next || unit.id, next ? "learn" : "plan");
-      };
+      completed(reply.result);
     } catch (err) {
       toast(err.message);
       if (req === seq) load();
@@ -278,41 +423,102 @@ function practice() {
   };
 }
 function plan() {
-  const ids = state.queue;
+  const ids = state.queue,
+    d = state.daily;
   const ordered = [
     ...ids.map((k) => state.units.find((u) => u.id === k)),
     ...state.units.filter((u) => !ids.includes(u.id)),
   ];
-  return `<div class="over">REVIEW　 /　 ${state.today}</div><h1>复习计划</h1>
-  <p>${esc(state.goal)}</p><div class="panel"><h2>本轮 ${ids.length} 节 · 预计 ${ordered.slice(0, ids.length).reduce((n, u) => n + u.minutes, 0)} 分钟</h2>
-  <p>每天计划 ${state.minutes} 分钟${state.deadline ? "，目标日期 " + esc(state.deadline) : ""}。先订正，再复习到期内容，最后安排新课。</p>
-  ${ordered
-    .map(
-      (
-        u,
-        i,
-      ) => `<div class="detail line"><b class="order">${i < ids.length ? pad(i + 1) : "–"}</b><div><h3><a href="${route(u.id)}">${esc(u.title)} ↗</a></h3>
-  <small>${u.minutes} 分钟 · ${u.due ? "复习日 " + u.due : esc(u.source)}</small></div>${chip(u.status)}</div>`,
-    )
-    .join("")}</div>`;
+  const first = ordered[0];
+  const reason = !ids.length
+    ? d.deferred
+      ? "剩余时间不够放入下一节，今天可以先停在这里。"
+      : "本轮已完成，下次复习按日期安排。"
+    : "按订正、到期、优先知识点的顺序安排。";
+  return `<div class="over">REVIEW　 /　 ${state.today}</div><div class="spread"><h1>复习计划</h1>
+    ${ids.length ? `<a class="action solid" href="${route(first.id)}">继续学习　→</a>` : ""}</div>
+    <p>${esc(state.goal)}${state.deadline ? "　·　目标日期 " + esc(state.deadline) : ""}</p>
+    <div class="dailyBox"><div class="spread"><h2>今日小结</h2><button class="border" id="adjust">调整今天的时间</button></div>
+    <div class="figures"><div><b>${d.used} / ${d.limit}</b>预计已用（分钟）</div><div><b>${d.attempts}</b>作答次数</div><div><b>${d.independent}</b>无提示答对</div><div><b>${state.activeErrors.length}</b>原题待复做</div></div>
+    <small>按作答单元的预计时长计算，同一天重复练习只算一次。新的一天恢复 ${state.minutes} 分钟预算。</small></div>
+    <div class="panel"><h2>${ids.length ? (d.planned ? `接下来 ${ids.length} 节 · 预计新增 ${d.planned} 分钟` : "可以再订正一次") : "下次从这里继续"}</h2>
+    <p>${reason}</p>
+    ${ordered
+      .map(
+        (
+          u,
+          i,
+        ) => `<div class="detail line"><b class="order">${i < ids.length ? pad(i + 1) : "–"}</b><div><h3><a href="${route(u.id)}">${esc(u.title)} ↗</a></h3>
+      <small>${u.minutes} 分钟 · ${u.due ? "复习日 " + u.due : esc(u.source)}${u.priority ? " · 优先" : ""}${i >= ids.length && ["待自测", "到期复习", "待订正"].includes(u.status) ? " · 暂缓" : ""}</small></div>${chip(u.status)}</div>`,
+      )
+      .join("")}</div>`;
 }
 function records(errors) {
-  const rows = state.history.filter((a) => !errors || !a.correct);
+  const active = new Set(state.activeErrors);
+  const rows = state.history.filter(
+    (a) => !errors || (!a.correct && (!pendingOnly || active.has(a.event))),
+  );
   if (!errors) rows.push(...state.notes);
-  return `<div class="over">${errors ? "CORRECTIONS" : "HISTORY"}　 /　 ${rows.length}</div><h1>${tabs[tab]}</h1>
-  <p>${errors ? "保留每次原答与订正，复做后仍可回看。" : "图解、复述和真实作答汇集在这里。看过讲解不计入答对次数。"}</p>
-  ${rows.length ? "" : '<div class="panel">这里还没有记录。<a class="link" href="' + route(unit.id) + '">去随堂自测 →</a></div>'}
-  ${rows
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .map((a) => {
-      const u = state.units.find((x) => x.id === a.unit);
-      return `<article class="panel"><div class="spread"><small>${esc(a.at.slice(0, 10))}　·　${esc(u.title)}</small>${chip(a.q ? (a.retell ? "复述" : "追问") : a.correct ? "已答对" : "曾答错")}</div>
-    <h3>${rich(a.question || a.q)}</h3>
-    ${a.q ? "<p>" + esc(a.summary) + "</p>" : "<p>你的答案：" + esc(a.answer) + "　参考答案：" + rich(a.expected) + "</p><p>" + rich(a.why) + "</p><small>" + esc(a.source) + "</small>"}
-    <div class="spread line"><a class="link" href="${tutor(u)}">回看图解 ↗</a><a class="action border" href="${route(u.id)}">再练一次</a></div></article>`;
-    })
-    .join("")}`;
+  return `<div class="over">${errors ? "CORRECTIONS" : "HISTORY"}　 /　 ${rows.length}</div><div class="spread"><h1>${tabs[tab]}</h1>
+    ${errors ? `<div class="segmented"><button data-filter="open" aria-pressed="${pendingOnly}">待复做 · ${active.size}</button><button data-filter="all" aria-pressed="${!pendingOnly}">全部错题</button></div>` : ""}</div>
+    <p>${errors ? "先回忆原题，再打开解析。答对变式后，原题仍需独立复做。" : "图解、复述和真实作答汇集在这里。看过讲解不计入答对次数。"}</p>
+    ${rows.length ? "" : '<div class="panel">这里还没有记录。<a class="link" href="' + route(unit.id) + '">去随堂自测 →</a></div>'}
+    ${rows
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .map((a) => {
+        const u = state.units.find((x) => x.id === a.unit);
+        const unresolved = !a.correct && active.has(a.event);
+        const stamp = a.day || new Date(a.at).toLocaleDateString("zh-CN");
+        const tag = a.q
+          ? a.retell
+            ? "复述"
+            : "追问"
+          : a.correct
+            ? a.hints ||
+              a.consulted ||
+              ["guess", "unsure"].includes(a.confidence)
+              ? "待独立验证"
+              : "已答对"
+            : unresolved
+              ? "待复做"
+              : "历史错题";
+        const content = a.q
+          ? "<p>" + esc(a.summary) + "</p>"
+          : `<p>你的答案　${rich(a.answer)}${a.confidence === "sure" ? " · 有把握" : a.confidence === "guess" ? " · 猜的" : a.confidence === "unsure" ? " · 不太确定" : ""}${a.hints ? " · 已用提示 " + a.hints + " 条" : ""}${a.consulted ? " · 查过讲解" : ""}</p>
+      <details ${errors ? "" : "open"}><summary>查看参考答案和解析</summary><p>${rich(a.expected)}　${rich(a.why)}</p></details><small>${esc(a.source)}</small>`;
+        return `<article class="panel"><div class="spread"><small>${esc(stamp)}　·　${esc(u.title)}</small>${chip(tag)}</div>
+        <h3>${rich(a.question || a.q)}</h3>${content}
+        <div class="spread line"><a class="link" href="${tutor(u)}${a.q ? "#q=" + encodeURIComponent(a.id) : ""}">回看图解 ↗</a>
+        ${unresolved && a.mode === "quiz" ? `<a class="action solid" href="${route(u.id, "retry")}/${a.index}">复做原题 →</a>` : unresolved ? "<small>把原答和新解法交给 Codex 核对</small>" : `<a class="action border" href="${route(u.id, "recall")}">练习本节</a>`}</div></article>`;
+      })
+      .join("")}`;
 }
+function adjust() {
+  $("limit").value = state.daily.limit;
+  $("timeNote").textContent =
+    "今天已经作答的单元共计约 " +
+    state.daily.used +
+    " 分钟。修改只对今天生效，明天自动恢复 " +
+    state.minutes +
+    " 分钟。";
+  $("timeDialog").showModal();
+}
+$("budget").onclick = adjust;
+document
+  .querySelectorAll("[data-limit]")
+  .forEach((b) => (b.onclick = () => ($("limit").value = b.dataset.limit)));
+$("apply").onclick = async () => {
+  if (!$("limit").reportValidity()) return;
+  try {
+    await api(state.id + "/budget", { minutes: Number($("limit").value) });
+    $("timeDialog").close();
+    const target = route(unit.id, "plan");
+    if (location.hash === target) load();
+    else location.hash = target;
+  } catch (err) {
+    toast(err.message);
+  }
+};
 function render() {
   cancelAnimationFrame(frame);
   frame = null;
@@ -325,10 +531,13 @@ function render() {
     "<span> /　" +
     tabs[tab] +
     "</span>";
-  const n = state.units.filter((u) => u.last?.correct).length;
+  const n = state.units.filter((u) => u.status === "已答对").length;
+  $("budget").hidden = false;
+  $("budget").textContent = "今日还可安排 " + state.daily.remaining + " 分钟";
+  $("budget").title = "按单元估算，点击调整今天的总预算";
   $("side").innerHTML =
-    `<div class="tiny">最近一次答对</div><b>${n}</b> / ${state.units.length} 节<div class="bar"><div style="width:${(100 * n) / state.units.length}%"></div></div><small>${state.queue.length ? "本轮待学 " + state.queue.length + " 节" : "本轮已结束"}</small>`;
-  $("count").textContent = state.history.filter((a) => !a.correct).length || "";
+    `<div class="tiny">已通过自测</div><b>${n}</b> / ${state.units.length} 节<div class="bar"><div style="width:${(100 * n) / state.units.length}%"></div></div><small>${state.queue.length ? "本轮待学 " + state.queue.length + " 节" : "本轮已结束"}</small>`;
+  $("count").textContent = state.activeErrors.length || "";
   $("room").innerHTML =
     tab === "learn"
       ? room()
@@ -336,6 +545,14 @@ function render() {
         ? plan()
         : records(tab === "errors");
   if (tab === "learn") practice();
+  if ($("adjust")) $("adjust").onclick = adjust;
+  document.querySelectorAll("[data-filter]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        pendingOnly = b.dataset.filter === "open";
+        render();
+      }),
+  );
 }
 async function load() {
   const req = ++seq;
@@ -343,7 +560,7 @@ async function load() {
     const stamp = JSON.stringify(await api("changes"));
     const data = await api("courses");
     if (req !== seq) return;
-    let [cid, uid, t] = location.hash.slice(1).split("/");
+    let [cid, uid, t, target] = location.hash.slice(1).split("/");
     const list = data.courses;
     ai = data.ai;
     lastStamp = stamp;
@@ -370,9 +587,42 @@ async function load() {
       state.units.find((u) => u.id === uid) ||
       state.units.find((u) => u.id === state.queue[0]) ||
       state.units[0];
-    tab = Object.hasOwn(tabs, t) ? t : "learn";
+    tab =
+      Object.hasOwn(tabs, t) && t !== "learn"
+        ? t
+        : !uid && !state.queue.length
+          ? "plan"
+          : "learn";
+    if (tab === "errors" && !state.activeErrors.length) pendingOnly = false;
+    retry = null;
+    if (t === "retry" && target !== undefined) {
+      try {
+        const item = await api(
+          cid + "/retry?unit=" + unit.id + "&index=" + Number(target),
+        );
+        if (req !== seq) return;
+        retry = item.index;
+        unit = { ...unit, ...item };
+      } catch (err) {
+        toast(err.message);
+        t = "recall";
+      }
+    }
+    mode =
+      tab === "learn" &&
+      (retry !== null ||
+        t === "recall" ||
+        ["到期复习", "待订正"].includes(unit.status))
+        ? "recall"
+        : "study";
     step = 0;
-    history.replaceState(null, "", route(unit.id, tab));
+    history.replaceState(
+      null,
+      "",
+      retry !== null
+        ? route(unit.id, "retry") + "/" + retry
+        : route(unit.id, quizMode() ? "recall" : tab),
+    );
     render();
     if (!ai && tab === "learn")
       $("room").insertAdjacentHTML(

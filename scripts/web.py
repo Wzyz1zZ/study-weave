@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import threading
+import uuid
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -80,7 +81,7 @@ def tutor(db, cid, uid):
     )
 
 
-def answer(prompt):
+def answer(prompt, *, planning=False):
     exe = cli()
     if not exe:
         return {"error": "no_cli"}
@@ -110,7 +111,11 @@ def answer(prompt):
         ]
         p = subprocess.run(
             args,
-            input="只回答课程问题。不要执行命令、访问文件或联网查资料。严格按格式输出 JSON 行。\n"
+            input=(
+                "按要求生成单个 JSON 对象，不调用工具，不联网。\n"
+                if planning
+                else "只回答课程问题。不要执行命令、访问文件或联网查资料。严格按格式输出 JSON 行。\n"
+            )
             + prompt,
             text=True,
             encoding="utf8",
@@ -141,6 +146,82 @@ def answer(prompt):
         return {"error": "no_cli"}
     finally:
         slots.release()
+
+
+def create_plan(body):
+    title = s.text(body["title"], 80)
+    minutes = body.get("minutes", 25)
+    s.require(type(minutes) is int and 5 <= minutes <= 180, "每日时间须为 5–180 分钟")
+    deadline = body.get("deadline")
+    if deadline:
+        s.require(
+            s.date.fromisoformat(s.text(deadline, 10)) >= s.date.today(),
+            "考试日期不能早于今天",
+        )
+    material = body.get("material", "")
+    s.require(isinstance(material, str) and len(material) <= 8000, "材料最多 8000 字")
+    prompt = (s.BASE / "references/create-course.md").read_text(encoding="utf8")
+    result = answer(
+        prompt + "\n" + s.dump(dict(title=title, minutes=minutes, material=material)),
+        planning=True,
+    )
+    s.require(
+        "text" in result, "建课没有完成，请检查 Codex CLI 登录与网络，或使用本地导入。"
+    )
+    raw = (
+        result["text"]
+        .strip()
+        .removeprefix("```json")
+        .removeprefix("```")
+        .removesuffix("```")
+        .strip()
+    )
+    try:
+        plan = json.loads(raw)
+        s.require(
+            isinstance(plan, dict)
+            and isinstance(plan["units"], list)
+            and 1 <= len(plan["units"]) <= 3,
+            "无有效单元",
+        )
+        plan = dict(
+            id="course-" + uuid.uuid4().hex[:12],
+            title=title,
+            minutes=minutes,
+            goal=plan["goal"],
+            units=plan["units"],
+        )
+        if deadline:
+            plan["deadline"] = deadline
+        for i, u in enumerate(plan["units"], 1):
+            s.require(isinstance(u, dict), "缺少单元")
+            allowed = ("title", "minutes", "lesson", "steps", "quiz", "svg", "priority")
+            u = plan["units"][i - 1] = {k: u[k] for k in allowed if k in u}
+            u["id"] = f"K{i:02d}"
+            u["source"] = "AI 新编 · " + (
+                "参考输入材料" if material.strip() else "请核对教材"
+            )
+            u["minutes"] = max(1, min(minutes, int(u["minutes"])))
+            s.require(
+                isinstance(u["quiz"], list) and len(u["quiz"]) == 2, "需要两道自测题"
+            )
+            u["quiz"] = [
+                {k: q[k] for k in ("q", "choices", "key", "why", "hints")}
+                for q in u["quiz"]
+            ]
+            s.require(len({s.text(q["q"]) for q in u["quiz"]}) == 2, "请勿重复出题")
+            for q in u["quiz"]:
+                s.require(len(q["hints"]) >= 1, "缺少提示")
+        return s.validate(plan)
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        IndexError,
+        OverflowError,
+    ) as exc:
+        raise ValueError("生成的课程格式有误，未写入。请缩小范围后重试。") from exc
 
 
 def lesson_record(db, cid, uid):
@@ -234,13 +315,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self.static("index.html")
                 if url.path == "/health":
                     return self.send(
-                        {"service": "study-weave", "v": 1, "workspace": home_id()}
+                        {"service": "study-weave", "v": 2, "workspace": home_id()}
                     )
                 if parts[0] in ("assets", "_vendor"):
                     return self.static(
                         ("vendor/" if parts[0] == "_vendor" else "")
                         + "/".join(parts[1:])
                     )
+            if op == "POST" and parts == ["api", "generate"]:
+                # No database locks during generation. Preview before persisting.
+                return self.send({"plan": create_plan(body)})
             with closing(s.connect()) as db:
                 with db:
                     db.execute(
@@ -272,10 +356,17 @@ class Handler(BaseHTTPRequestHandler):
             )
         if op == "GET" and p == ["api", "courses"]:
             return {"courses": s.courses(db), "ai": bool(cli())}
+        if op == "POST" and p == ["api", "import"]:
+            s.require(body.get("id") != s.DEMO, "示例编号保留，请使用其他编号")
+            return {"id": s.save_plan(db, body)}
         if op == "POST" and p == ["api", "demo"]:
             return {"id": s.save_plan(db, s.demo())}
         if len(p) == 3 and p[0] == "api":
             cid = p[1]
+            if op == "POST" and p[2] == "budget":
+                return s.set_budget(db, cid, body["minutes"])
+            if op == "GET" and p[2] == "retry":
+                return s.retry_item(db, cid, params["unit"][0], int(params["index"][0]))
             if op == "GET" and p[2] == "state":
                 return s.state(db, cid)
             if op == "POST" and p[2] == "answer":
@@ -286,6 +377,11 @@ class Handler(BaseHTTPRequestHandler):
                     body["event"],
                     choice=body["choice"],
                     revision=body["revision"],
+                    confidence=body.get("confidence", "unspecified"),
+                    hints=body.get("hints", 0),
+                    consulted=body.get("consulted", False),
+                    retry=body.get("retry"),
+                    shown=body.get("shown"),
                 )
                 return {"result": detail, "state": s.state(db, cid)}
         if len(p) < 3 or p[0] != "t":

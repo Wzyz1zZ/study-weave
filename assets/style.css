@@ -630,3 +630,267 @@ article {
 .katex {
   font-size: 1.07em;
 }
+[hidden] {
+  display: none !important;
+}
+.actions,
+.quick,
+.segmented {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#budget {
+  background: #eaf8f5;
+  color: #116454;
+  font-weight: 600;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+#budget:after {
+  content: " ⌄";
+}
+#trail {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.actions {
+  flex-shrink: 0;
+}
+header {
+  gap: 12px;
+}
+.confidence {
+  border: none;
+  padding: 0;
+  margin: 16px 0 6px;
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.confidence legend {
+  width: 100%;
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.confidence small {
+  margin-left: 8px;
+  font-weight: 400;
+  font-size: 12px;
+}
+.confidence button,
+.quick button,
+.segmented button {
+  border: 1px solid var(--line);
+  font-size: 13px;
+  padding: 7px;
+  color: var(--light);
+  flex: 1;
+  white-space: nowrap;
+}
+.confidence [aria-pressed="true"],
+.segmented [aria-pressed="true"] {
+  color: var(--purple);
+  background: #f2f1ff;
+  border-color: #bdb3ff;
+}
+.hintBtn {
+  color: #5145ce;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.clue,
+.recallTip,
+.notice {
+  font-size: 14px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f2f4fc;
+}
+.clue b {
+  color: #5242bf;
+}
+#tips:empty {
+  display: none;
+}
+.quiz .solid {
+  margin-top: 10px;
+}
+.focus h2 {
+  margin: 12px 0;
+}
+#fold,
+.dailyBox {
+  margin: 20px 0;
+}
+.quiet {
+  color: var(--light);
+  width: 100%;
+  margin: 6px 0 0;
+}
+.dailyBox {
+  background: #142039;
+  color: white;
+  padding: 24px;
+  border-radius: 18px;
+}
+.dailyBox .border {
+  border-color: #596787;
+}
+.dailyBox small {
+  color: #c8d2ea;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 22px 0;
+}
+.figures div {
+  color: #cdd8ee;
+  font-size: 13px;
+}
+.figures b {
+  display: block;
+  font-size: clamp(22px, 2.7vw, 34px);
+  color: white;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.figures div:first-child b {
+  color: var(--mint);
+}
+article h3 {
+  margin-top: 12px;
+}
+details {
+  margin: 12px 0;
+}
+summary {
+  color: var(--purple);
+  cursor: pointer;
+  font-size: 14px;
+}
+dialog {
+  width: 540px;
+  max-width: min(540px, 95%);
+  max-height: 93dvh;
+}
+dialog h2 {
+  margin: 7px 0;
+  font-size: 23px;
+}
+dialog label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 14px;
+}
+dialog input,
+dialog textarea {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  margin-top: 5px;
+  font-weight: 400;
+  line-height: 1.5;
+  font-family: inherit;
+  font-size: 15px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e5;
+  background: white;
+  color: var(--ink);
+}
+dialog textarea {
+  resize: vertical;
+}
+dialog .fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+#notice:not(:empty) {
+  margin-top: 12px;
+  padding: 10px;
+  background: #fff2e2;
+  color: #873900;
+  border-radius: 8px;
+}
+.notice {
+  margin: 15px 0;
+  font-size: 13px;
+}
+.quick {
+  margin: 10px 0 20px;
+}
+#generate,
+#apply {
+  width: 100%;
+}
+button:focus-visible,
+summary:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #8370ff;
+  outline-offset: 2px;
+}
+@media (max-width: 740px) {
+  .actions {
+    gap: 6px;
+  }
+  #budget,
+  #download {
+    padding: 7px 6px !important;
+    font-size: 11px !important;
+  }
+  header {
+    gap: 3px;
+  }
+  .figures {
+    grid-template-columns: 1fr 1fr;
+  }
+  dialog,
+  .dailyBox {
+    padding: 18px;
+  }
+  .recalling .focus {
+    margin-bottom: 12px;
+  }
+  .recalling #fold {
+    margin-bottom: 0;
+  }
+  .recalling .cols {
+    display: block;
+  }
+  dialog .fields {
+    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  header {
+    height: auto;
+    padding: 11px 12px;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+  #trail {
+    max-width: 100%;
+  }
+  .quick {
+    gap: 4px;
+  }
+  .quick button {
+    font-size: 12px;
+    padding: 6px;
+  }
+}

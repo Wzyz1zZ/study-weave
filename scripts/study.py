@@ -13,6 +13,7 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
+import review
 import store as s
 import web
 
@@ -110,7 +111,14 @@ def export(db, cid, folder):
     src.mkdir()
     (src / "学习快照.json").write_text(
         json.dumps(
-            dict(course=plan, attempts=state["history"], docs=docs),
+            dict(
+                course=plan,
+                attempts=state["history"],
+                docs=docs,
+                today=state["today"],
+                daily=state["daily"],
+                activeErrors=state["activeErrors"],
+            ),
             ensure_ascii=False,
             indent=2,
         ),
@@ -120,8 +128,15 @@ def export(db, cid, folder):
     tasks = [
         label + state["title"],
         state["goal"],
-        f"每日预算 {state['minutes']} 分钟",
-        "本轮优先顺序 " + " → ".join(state["queue"]),
+        f"今日预算 {state['daily']['limit']} 分钟，已计入约 {state['daily']['used']} 分钟，剩余 {state['daily']['remaining']} 分钟",
+        "本轮优先顺序 " + " → ".join(state["queue"])
+        if state["queue"]
+        else (
+            "本轮暂停，剩余时间不足。可在复习计划中调整今天的时间。"
+            if state["daily"]["deferred"]
+            else "本轮已完成，按复习日继续。"
+        ),
+        "## 全部单元与复习日",
     ]
     knowledge = []
     lesson = []
@@ -130,8 +145,16 @@ def export(db, cid, folder):
     entries = {u["id"]: (u, raw) for u, raw in zip(state["units"], plan["units"])}
     for u in state["units"]:
         title = u["id"] + " " + u["title"]
+        deferred = u["id"] not in state["queue"] and u["status"] in (
+            "待自测",
+            "到期复习",
+            "待订正",
+        )
+        tags = (" · 优先" if u.get("priority") else "") + (
+            " · 今天暂缓" if deferred else ""
+        )
         tasks.append(
-            f"- {title} · {u['minutes']} 分钟 · {u['status']} · {u['due'] or '尚未作答'}"
+            f"- {title} · {u['minutes']} 分钟 · {u['status']} · {u['due'] or '尚未作答'}{tags}"
         )
         knowledge.extend(
             [
@@ -145,7 +168,7 @@ def export(db, cid, folder):
         u, raw = entries[key]
         title = u["id"] + " " + u["title"]
         lesson.extend([f"## 单元 {i}　{title}", u["lesson"], *u["steps"]])
-        q = raw["quiz"][u["revision"] % len(raw["quiz"])]
+        q = raw["quiz"][u["index"]]
         quiz.extend(
             [
                 f"**A{i}.** " + q["q"],
@@ -157,9 +180,19 @@ def export(db, cid, folder):
     errors = []
     logs = {}
     count = 0
+    # Mark each past error with the outcome of its own question.
+    solved = set()
+    resolved = set()
+    for a in reversed(state["history"]):
+        uid = a["unit"]
+        key = (uid, review.item_key(a, len(entries[uid][1]["quiz"])))
+        if review.independent(a):
+            solved.add(key)
+        elif not a["correct"] and key in solved:
+            resolved.add(a["event"])
     for a in state["history"]:
         logs.setdefault(a["day"], []).append(
-            f"- {a['day']} · {a['unit']} · {a['question']}　作答：{a['answer']}　{'正确' if a['correct'] else '错误'}　{a['why']}"
+            f"- {a['day']} · {a['unit']} · {a['question']}　作答：{a['answer']}　{review.assessment(a)}　{a['why']}"
         )
         if not a["correct"]:
             count += 1
@@ -167,6 +200,14 @@ def export(db, cid, folder):
                 [
                     f"## 错题 {count}　{a['unit']}",
                     a["question"],
+                    "状态："
+                    + (
+                        "待独立复做"
+                        if a["event"] in state["activeErrors"]
+                        else "已独立订正"
+                        if a["event"] in resolved
+                        else "同题再次答错，见最近一次待复做记录"
+                    ),
                     "来源：" + a["source"],
                     "原答：" + a["answer"],
                     "订正：" + a["expected"],
@@ -221,6 +262,9 @@ def main():
         "load": "file",
         "extend": "file",
         "status": "course",
+        "budget": "course minutes",
+        "retry": "course unit index",
+        "today": "course",
         "answer": "course unit revision choice event",
         "grade": "course unit event file",
         "note": "course unit file",
@@ -233,6 +277,16 @@ def main():
             sub.add_argument(arg)
         if name in ("demo", "open"):
             sub.add_argument("--no-browser", action="store_true")
+        if name == "answer":
+            sub.add_argument(
+                "--confidence",
+                choices=("guess", "unsure", "sure", "unspecified"),
+                default="unspecified",
+            )
+            sub.add_argument("--hints", type=int, default=0)
+            sub.add_argument("--consulted", action="store_true")
+            sub.add_argument("--retry", type=int)
+            sub.add_argument("--shown", type=int)
         if name == "export":
             sub.add_argument("--pdf", action="store_true")
         if name == "open":
@@ -262,6 +316,8 @@ def main():
                 uid = a.unit or (state["queue"] or [state["units"][0]["id"]])[0]
                 s.unit(db, a.course, uid)
                 path = f"/t/{a.course}/{uid}/" if a.tutor else f"/#{a.course}/{uid}"
+                if not a.tutor and not a.unit and not state["queue"]:
+                    path += "/plan"
             return open_page(path, a.no_browser)
         with db:
             db.execute(
@@ -269,6 +325,64 @@ def main():
             )
             if cmd == "list":
                 return s.courses(db)
+            if cmd == "budget":
+                return s.set_budget(db, a.course, int(a.minutes))["daily"]
+            if cmd == "retry":
+                return s.retry_item(db, a.course, a.unit, int(a.index))
+            if cmd == "today":
+                current = s.state(db, a.course)
+                first = (current["queue"] or [None])[0]
+                brief = {
+                    k: current.get(k)
+                    for k in (
+                        "id",
+                        "title",
+                        "goal",
+                        "deadline",
+                        "today",
+                        "queue",
+                        "daily",
+                        "demo",
+                    )
+                }
+                brief["next"] = next(
+                    (
+                        {
+                            k: u[k]
+                            for k in (
+                                "id",
+                                "title",
+                                "minutes",
+                                "source",
+                                "status",
+                                "reason",
+                                "question",
+                                "index",
+                                "revision",
+                            )
+                        }
+                        for u in current["units"]
+                        if u["id"] == first
+                    ),
+                    None,
+                )
+                if first:
+                    written = next(
+                        u["writtenReview"] for u in current["units"] if u["id"] == first
+                    )
+                    if written:
+                        brief["next"].update(
+                            mode="review",
+                            question={"q": written["q"]},
+                            source=written["source"],
+                        )
+                        for field in ("index", "revision"):
+                            brief["next"].pop(field)
+                    else:
+                        brief["next"]["mode"] = "quiz"
+                brief["recentNotes"] = current["notes"][-3:]
+                brief["pendingErrors"] = len(current["activeErrors"])
+                return brief
             if cmd == "status":
                 return s.state(db, a.course)
             if cmd == "export":
@@ -289,6 +403,11 @@ def main():
                     a.event,
                     revision=int(a.revision),
                     choice=int(a.choice),
+                    confidence=a.confidence,
+                    hints=a.hints,
+                    consulted=a.consulted,
+                    retry=a.retry,
+                    shown=a.shown,
                 )
             if cmd == "grade":
                 return s.record(db, a.course, a.unit, a.event, manual=read(a.file))

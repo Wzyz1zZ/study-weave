@@ -49,27 +49,88 @@
     <main>
       <header>
         <div id="trail"></div>
-        <button id="download">导出记录　↓</button>
+        <div class="actions">
+          <button id="budget" hidden></button
+          ><button id="download">导出记录　↓</button>
+        </div>
       </header>
       <div id="room"></div>
     </main>
     <dialog id="help">
       <form method="dialog"><button aria-label="关闭">×</button></form>
-      <h2>添加你的课程</h2>
-      <p>
-        在 Codex
-        对话中使用下面的提示词，把主题换成你想学的内容。也可以附上教材或真题。
-      </p>
-      <pre id="prompt">
-$study-weave 我想学机械原理，每天有 25 分钟。请根据我的材料建课，配上分步图解和变式题，然后打开学习台。</pre
-      >
-      <button class="solid" id="copy">复制提示词</button>
-      <button id="demo">打开示例课程</button>
-      <p>新课程会自动出现在左侧。示例有独立记录，不计入正式课程。</p>
+      <div class="over">STUDYWEAVE　/　新课</div>
+      <h2>今天想学什么？</h2>
+      <div id="setup">
+        <label
+          >课程主题<input
+            id="topic"
+            maxlength="80"
+            placeholder="例如，匀速运动与单位换算"
+        /></label>
+        <div class="fields">
+          <label
+            >每天几分钟<input
+              id="length"
+              required
+              type="number"
+              min="5"
+              max="180"
+              value="25" /></label
+          ><label>目标日期 · 可选<input type="date" id="exam" /></label>
+        </div>
+        <label
+          >参考内容 · 可选<textarea
+            id="material"
+            rows="4"
+            maxlength="8000"
+            placeholder="粘贴考纲、笔记或老师强调的题型。请先删去隐私信息。"
+          ></textarea>
+        </label>
+        <p class="notice">
+          生成时会把上面的主题和参考内容发给
+          Codex，使用你的额度。先看预览，再决定是否保存。
+        </p>
+        <button class="solid" id="generate">生成课程预览　→</button>
+        <div class="line">
+          <button class="border" id="pickFile">导入本地 JSON</button
+          ><input id="file" type="file" accept=".json" hidden />
+          <button id="demo">体验示例课</button>
+        </div>
+        <details>
+          <summary>用 Codex 对话处理 PDF、图片或试卷</summary>
+          <pre id="prompt">
+$study-weave 请根据我附上的资料建课，优先老师指定题，每天 25 分钟，配上图解、提示和变式。打开学习台。</pre
+          >
+          <button class="border" id="copy">复制提示词</button>
+        </details>
+      </div>
+      <div id="preview" hidden></div>
+      <div role="status" id="notice"></div>
+    </dialog>
+    <dialog id="timeDialog">
+      <form method="dialog"><button aria-label="关闭">×</button></form>
+      <h2>今天能学多久？</h2>
+      <p id="timeNote"></p>
+      <label
+        >今天的总预算（分钟）<input
+          id="limit"
+          type="number"
+          required
+          min="0"
+          max="1440"
+      /></label>
+      <div class="quick">
+        <button data-limit="10">10 分钟</button
+        ><button data-limit="15">15 分钟</button
+        ><button data-limit="30">30 分钟</button
+        ><button data-limit="60">60 分钟</button>
+      </div>
+      <button id="apply" class="solid">更新今天的计划</button>
     </dialog>
     <div id="toast" role="status" hidden></div>
     <script src="/_vendor/katex/katex.min.js"></script>
     <script src="/assets/vendor/purify.min.js"></script>
     <script src="/assets/room.js"></script>
+    <script src="/assets/create.js"></script>
   </body>
 </html>

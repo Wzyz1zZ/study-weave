@@ -8,15 +8,18 @@
 
 ```json
 {"id":"physics","title":"基础力学","minutes":20,"goal":"计算匀速运动的路程","units":[
- {"id":"K01","title":"匀速直线运动","minutes":10,"source":"新编题","lesson":"速度恒定时，路程等于速率与时间的乘积。",
+ {"id":"K01","title":"匀速直线运动","minutes":10,"priority":true,"source":"新编题","lesson":"速度恒定时，路程等于速率与时间的乘积。",
  "steps":["统一单位。","将速率乘以经过的时间。"],
- "quiz":[{"q":"以 2 m/s 匀速运动 3 s，路程是多少？","choices":["5 m","6 m"],"key":1,"why":"2 × 3 = 6，秒约去后单位为米。"}]}]}
+ "quiz":[{"q":"以 2 m/s 匀速运动 3 s，路程是多少？","choices":["5 m","6 m"],"hints":["想想路程与速率的关系。","先把速率乘以时间。"],"key":1,"why":"2 × 3 = 6，秒约去后单位为米。"}]}]}
 ```
 
-- 课程可加 deadline（YYYY-MM-DD）。课程 minutes 为每天预算，单元 minutes 为预计用时。队列按订正、到期、新课排序，每轮据预算选课，首项超预算仍保留。队列不扣除已学时间，开始下一轮前结合剩余时间与截止日人工调整。对正式备考另做排期和知识清单。
+- 课程可加 deadline（YYYY-MM-DD）。课程 minutes 是每天预算，单元 minutes 是预计用时。priority 为布尔值，同一类别内优先。quiz 每题可加 hints（0–3 条，从方向到关键步骤，不泄露选项）。教师指定题单独保存题号和来源。不要把模型生成的题写成教师原题。
+- `today physics` 返回 daily（limit、used、remaining、planned、deferred、attempts、independent、wrong）、queue、next、pendingErrors 和近期笔记。队列按订正、到期、新课选择可放下的单元。首次作答后按单元预计时间扣一次，当日重做不另扣。只阅读不扣。用 `budget physics 15` 改今天总额，0–1440 分钟，次日自动恢复课程默认。next.mode 为 review 时先出这道主观原题，按原题干、来源用 grade 记录，不提交选择题。next 为 null 时不要自行加新课。正式备考另做排期和知识清单。
 - 知识点可加 svg（带 viewBox 的独立 SVG 字符串，无脚本、外链或事件），运动机构示例专用 visual=slider。用 `load 文件` 初建。用 `extend 文件` 提交同课程 ID 的完整顶层信息和新单元，也可更新课程预算。相同编号的单元必须原样保留或省略，纠正版本使用新编号。
-- `status physics` 返回本轮 question、revision、历史、学习记录摘要，不暴露未作答题目的答案。答题前不要输出答案。聊天中对当前选择题用 `answer physics K01 0 1 ev01`，依次为课程、单元、当前 revision、从 0 起算的选项下标、事件 ID。须确认用户回答的正是这道题。事件 ID 用稳定的字母数字短串，可含连字符和下划线，重试使用同一 ID。课程、知识点、问答和事件编号均须以英文字母或数字开头，最多 63 字符。
-- 对核实过的主观题或额外题用 `grade physics K01 ev02 记录.json`。格式 `{"real":true,"question":"题干","answer":"原答","expected":"正确结论","correct":false,"why":"可验证的错步或解析","source":"材料和题号"}`。不要推测心理原因。错题标为当天待订正，首次答对排在次日，此后按到期答对次数间隔 3、7、14、30 天，提前重复做对不升级。记录采用本地日期，at 为 UTC。
+- `status physics` 返回本轮 question、revision、历史、学习记录摘要，不暴露未作答题目的答案。答题前不要输出答案。聊天中对当前选择题用 `answer physics K01 0 1 ev01 --shown 0`，依次为课程、单元、当前 revision、从 0 起算的选项下标、事件 ID。须确认用户回答的正是这道题。事件 ID 用稳定的字母数字短串，可含连字符和下划线，重试使用同一 ID。课程、知识点、问答和事件编号均须以英文字母或数字开头，最多 63 字符。
+- 取出题时记录 revision 和 index。提交时 --shown 传展示的题目 index，防止跨日串题。可选 --confidence guess（猜）、unsure（不确定）或 sure（有把握），默认 unspecified；--hints 传该题已展开的提示条数；查阅解法或额外支架用 --consulted。未标明且无已知帮助的正确作答默认按独立处理。若题目已更新先重读状态，不把旧答套到新题。
+- `status` 中 activeErrors 是未独立订正的错误事件 ID。按 history 找出对应 unit 和 index。选择题原题用 `retry physics K01 0` 取回；若返回 revision=2、index=0，提交示例为 `answer physics K01 2 1 ev03 --retry 0 --shown 0`。同一道题独立答对才消除该待办，所有历史均保留。跨天优先出未独立完成的原题。当日可以先练变式。
+- 对核实过的主观题或额外题用 `grade physics K01 ev02 记录.json`。格式 `{"real":true,"question":"题干","answer":"原答","expected":"正确结论","correct":false,"why":"可验证的错步或解析","source":"材料和题号"}`。主观题可选 confidence 和 consulted，重做时题干和来源保持一致。不要推测心理原因。错题当天待订正。猜对、借助提示或查过解法，次日再独立验证。首次独立答对排在次日，此后按到期答对次数间隔 3、7、14、30 天，提前重复做对不升级。有考试日期时尽量排在考前，最早次日。记录采用本地日期，at 为 UTC。
 - `note physics K01 问答.json` 供聊天讲解同步到网页。格式 `{"id":"n01","at":"2026-01-01T12:00:00Z","q":"问题原文","blocks":[{"t":"text","md":"讲解"}]}`。换成实际时间及新 ID，可追加图解规范中的 view 块。不要使用 intro，更新同 ID 会替换该条笔记。避免直接写库。
 - `export physics 新文件夹` 导出源文件，包括当前计划、知识清单、错题、当前一轮练习、问答和完整 JSON 快照。新文件夹必须不存在。需要即刻打印时加 --pdf（依赖 XeLaTeX），按原样排印文本，公式保留源代码，图片和空栏目省略。它是一个时间点的副本。完整双版 PDF 需另按排版规则制作。网页“导出记录”提供轻量进度 JSON。备份全库时先停服务再复制整个数据目录，或用 SQLite backup。
 

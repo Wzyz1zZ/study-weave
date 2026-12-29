@@ -7,6 +7,8 @@ import sqlite3
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import review
+
 BASE = Path(__file__).resolve().parents[1]
 HOME = (
     Path(os.environ.get("STUDY_WEAVE_HOME") or Path.home() / ".study-weave")
@@ -46,8 +48,12 @@ def validate(plan):
     require(isinstance(plan, dict) and valid_id(plan.get("id")), "课程编号格式有误")
     text(plan["title"], 100)
     text(plan["goal"])
-    if plan.get("deadline"):
-        date.fromisoformat(text(plan["deadline"], 10))
+    if plan.get("deadline") not in (None, ""):
+        when = text(plan["deadline"], 10)
+        require(
+            date.fromisoformat(when).isoformat() == plan["deadline"],
+            "日期格式请用 YYYY-MM-DD",
+        )
     units = plan["units"]
     require(isinstance(units, list) and 1 <= len(units) <= 200, "需要 1–200 个单元")
     ids = set()
@@ -61,6 +67,7 @@ def validate(plan):
     for u in units:
         require(valid_id(u.get("id")) and u["id"] not in ids, "知识点编号无效或重复")
         ids.add(u["id"])
+        require(type(u.get("priority", False)) is bool, "优先标记须为布尔值")
         text(u["title"], 120)
         text(u["source"], 500)
         text(u["lesson"], 20000)
@@ -76,6 +83,10 @@ def validate(plan):
             require(isinstance(q, dict), "题目格式无效")
             text(q["q"])
             text(q["why"])
+            hints = q.get("hints", [])
+            require(isinstance(hints, list) and len(hints) <= 3, "最多提供三条提示")
+            for h in hints:
+                text(h, 350)
             choices = q["choices"]
             require(
                 isinstance(choices, list) and 2 <= len(choices) <= 8,
@@ -108,6 +119,9 @@ def setup(db):
       event TEXT NOT NULL, at TEXT, day TEXT, due TEXT, streak INTEGER, detail TEXT,
       UNIQUE(course,event));
     CREATE INDEX IF NOT EXISTS history ON attempts(course,unit,seq);
+    CREATE TABLE IF NOT EXISTS budgets(
+      course TEXT REFERENCES courses(id), day TEXT, minutes INTEGER NOT NULL,
+      PRIMARY KEY(course,day));
     CREATE TABLE IF NOT EXISTS docs(
       course TEXT REFERENCES courses(id), unit TEXT, id TEXT, modified TEXT, body TEXT,
       deleted INTEGER DEFAULT 0, PRIMARY KEY(course,unit,id));
@@ -121,7 +135,7 @@ def save_plan(db, plan, *, extend=False):
     old = db.execute("SELECT plan FROM courses WHERE id=?", (cid,)).fetchone()
     if old:
         prev = json.loads(old[0])
-        if prev == plan:
+        if prev == plan or (cid == DEMO and plan == demo()):
             return cid
         require(extend, "课程已存在，请换编号或用 extend 追加新单元")
         require(cid != DEMO, "示例课程只用于体验")
@@ -160,7 +174,14 @@ def courses(db):
 def course(db, cid):
     r = db.execute("SELECT plan FROM courses WHERE id=?", (cid,)).fetchone()
     require(r, "找不到这门课")
-    return json.loads(r[0])
+    plan = json.loads(r[0])
+    # Preserve installed demo attempts while adding hints to matching questions.
+    if cid == DEMO:
+        hints = {q["q"]: q.get("hints", []) for u in demo()["units"] for q in u["quiz"]}
+        for u in plan["units"]:
+            for q in u["quiz"]:
+                q.setdefault("hints", hints.get(q["q"], []))
+    return plan
 
 
 def unit(db, cid, uid):
@@ -257,109 +278,143 @@ def current(db, cid, uid):
     )
 
 
+def retry_item(db, cid, uid, index):
+    u = unit(db, cid, uid)
+    rows = [a for a in history(db, cid) if a["unit"] == uid]
+    require(
+        type(index) is int and ("quiz", index) in review.backlog(u, rows),
+        "原题已完成或不存在",
+    )
+    q = u["quiz"][index]
+    return dict(
+        question=dict(q=q["q"], choices=q["choices"]),
+        index=index,
+        hints=q.get("hints", []),
+        revision=sum(a["mode"] == "quiz" for a in rows),
+    )
+
+
+def set_budget(db, cid, minutes, today=None):
+    course(db, cid)
+    require(
+        type(minutes) is int and 0 <= minutes <= 1440, "今天的时长请填 0 至 1440 分钟"
+    )
+    db.execute(
+        "INSERT INTO budgets VALUES(?,?,?) ON CONFLICT(course,day) DO UPDATE SET minutes=excluded.minutes",
+        (cid, (today or date.today()).isoformat(), minutes),
+    )
+    touch(db, cid)
+    return state(db, cid, today)
+
+
 def state(db, cid, today=None):
     today = today or date.today()
     plan = course(db, cid)
-    past = history(db, cid)
-    log = notes(db, cid)
-    latest = {a["unit"]: a for a in past}
-    pending = []
-    for i, u in enumerate(plan["units"]):
-        key = u["id"]
-        last = latest.get(key)
-        count = sum(a["unit"] == key and a["mode"] == "quiz" for a in past)
-        bank = u.pop("quiz")
-        question = dict(bank[count % len(bank)])
-        question.pop("key")
-        question.pop("why")
-        due = last["due"] if last else None
-        if not last:
-            status, rank = "待自测", 2
-        elif not last["correct"]:
-            status, rank = "待订正", 0
-        elif due <= today.isoformat():
-            status, rank = "到期复习", 1
-        else:
-            status, rank = "已答对", 3
-        if rank < 3:
-            pending.append((rank, due or "", i, key, u["minutes"]))
-        u.update(
-            status=status,
-            due=due,
-            question=question,
-            revision=count,
-            questions=sum(q["unit"] == key for q in log),
-            last=last,
-        )
-    queue = []
-    remaining = plan["minutes"]
-    for _, _, _, key, minutes in sorted(pending):
-        if queue and minutes > remaining:
-            continue
-        queue.append(key)
-        remaining -= minutes
+    limit = db.execute(
+        "SELECT minutes FROM budgets WHERE course=? AND day=?", (cid, today.isoformat())
+    ).fetchone()
     return dict(
-        plan,
-        history=past,
-        notes=log,
-        queue=queue,
-        today=today.isoformat(),
+        review.build(
+            plan,
+            history(db, cid),
+            notes(db, cid),
+            today,
+            limit[0] if limit else plan["minutes"],
+        ),
         demo=cid == DEMO,
     )
 
 
-def record(db, cid, uid, event, *, choice=None, revision=None, manual=None, today=None):
-    """Call within BEGIN IMMEDIATE. A retry of the same event never awards extra credit."""
+def record(
+    db,
+    cid,
+    uid,
+    event,
+    *,
+    choice=None,
+    revision=None,
+    manual=None,
+    today=None,
+    confidence="unspecified",
+    hints=0,
+    consulted=False,
+    retry=None,
+    shown=None,
+):
+    """Call within BEGIN IMMEDIATE. Replays must match both the item and evidence."""
     require(valid_id(event), "请提供稳定的作答编号")
     u = unit(db, cid, uid)
+    d = today or date.today()
+    require(
+        confidence in review.CONFIDENCE
+        and type(hints) is int
+        and hints >= 0
+        and type(consulted) is bool,
+        "请检查作答方式",
+    )
     old = db.execute(
         "SELECT detail,unit FROM attempts WHERE course=? AND event=?", (cid, event)
     ).fetchone()
     if old:
         prior = json.loads(old[0])
-        require(
-            old[1] == uid
-            and (
-                (
-                    manual is None
-                    and prior["mode"] == "quiz"
-                    and prior.get("choice") == choice
-                    and prior.get("revision") == revision
-                )
-                or (manual is not None and prior == manual_detail(manual))
-            ),
-            "作答编号已被另一条记录使用",
-        )
+        same = old[1] == uid
+        if manual is not None:
+            same = same and prior == manual_detail(manual)
+        else:
+            same = (
+                same
+                and prior["mode"] == "quiz"
+                and prior["choice"] == choice
+                and prior["revision"] == revision
+                and prior.get("confidence", "unspecified") == confidence
+                and prior.get("hints", 0) == hints
+                and prior.get("consulted", False) == consulted
+                and prior.get("retry") == retry
+                and (shown is None or prior.get("index") == shown)
+            )
+        require(same, "作答编号已被另一条记录使用")
         return prior
+    rows = [a for a in history(db, cid) if a["unit"] == uid]
     if manual is not None:
         detail = manual_detail(manual)
     else:
-        count = sum(a["unit"] == uid and a["mode"] == "quiz" for a in history(db, cid))
+        index, count = review.next_question(u, rows, d)
         require(type(revision) is int and revision == count, "题目已更新，请刷新后作答")
-        q = u["quiz"][count % len(u["quiz"])]
+        if retry is not None:
+            require(
+                type(retry) is int and ("quiz", retry) in review.backlog(u, rows),
+                "这道题已更新，请重新打开错题本",
+            )
+            index = retry
+        require(
+            shown is None or (type(shown) is int and shown == index),
+            "题目已更新，请刷新后作答",
+        )
+        q = u["quiz"][index]
+        require(hints <= len(q.get("hints", [])), "提示条数无效")
         require(type(choice) is int and 0 <= choice < len(q["choices"]), "选项无效")
         detail = dict(
             mode="quiz",
             question=q["q"],
             choice=choice,
             revision=count,
+            index=index,
+            retry=retry,
+            confidence=confidence,
+            hints=hints,
+            consulted=consulted,
             answer=q["choices"][choice],
             correct=choice == q["key"],
             expected=q["choices"][q["key"]],
             why=q["why"],
             source=u["source"],
         )
-    d = today or date.today()
-    prev = current(db, cid, uid)
-    if detail["correct"]:
-        streak = 1
-        if prev and prev["correct"]:
-            streak = prev["streak"] + int(prev["due"] <= d.isoformat())
-        due = d + timedelta(days=(1, 3, 7, 14, 30)[min(streak - 1, 4)])
-        if prev and prev["correct"] and prev["due"] > d.isoformat():
-            due = date.fromisoformat(prev["due"])
-    else:
-        streak, due = 0, d
+    prev = rows[-1] if rows else None
+    streak, due = review.schedule(d, prev, detail, course(db, cid).get("deadline"))
+    pending = review.backlog(u, rows + [dict(detail, day=d.isoformat())])
+    if pending and detail["correct"]:
+        due = min(due, d + timedelta(days=1))
+        streak = min(streak, 1)
     db.execute(
         "INSERT INTO attempts(course,unit,event,at,day,due,streak,detail) VALUES(?,?,?,?,?,?,?,?)",
         (cid, uid, event, now(), d.isoformat(), due.isoformat(), streak, dump(detail)),
@@ -375,8 +430,15 @@ def manual_detail(e):
         and type(e.get("correct")) is bool,
         "仅接受已核对的真实作答，模拟题不能写入进度",
     )
+    evidence = {k: e[k] for k in ("confidence", "consulted") if k in e}
+    require(
+        evidence.get("confidence", "unspecified") in review.CONFIDENCE
+        and type(evidence.get("consulted", False)) is bool,
+        "请检查作答方式",
+    )
     return dict(
         mode="review",
+        **evidence,
         correct=e["correct"],
         **{
             k: text(e[k], 12000)
