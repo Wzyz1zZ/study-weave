@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+*.sqlite*
+*.db*
+.study-weave/
+.venv/
+.env*
+*.log
+.ruff_cache/

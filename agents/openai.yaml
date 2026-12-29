@@ -1,0 +1,4 @@
+interface:
+  display_name: "StudyWeave · 织学"
+  short_description: "串联图解、备考计划、真实作答与错题复习，跨会话接着学"
+  default_prompt: "用 $study-weave 继续今天的学习，先看上次的错题，再用图解和变式题检验理解。"

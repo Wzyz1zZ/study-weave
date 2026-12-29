@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>StudyWeave · 织学</title>
+    <link rel="stylesheet" href="/_vendor/katex/katex.min.css" />
+    <link rel="icon" href="/assets/mark.svg" />
+    <link rel="stylesheet" href="/assets/style.css" />
+  </head>
+  <body>
+    <aside>
+      <a href="/" class="brand"
+        ><img src="/assets/mark.svg" width="35" alt="" /> StudyWeave</a
+      >
+      <div class="tiny navhead">我的课程</div>
+      <div class="pick">
+        <select id="course" aria-label="选择课程"></select>
+      </div>
+      <nav>
+        <button data-tab="learn">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 4q6-1 9 2 3-3 9-2v15q-6-1-9 2-3-3-9-2zM12 6v15" /></svg
+          >学习台
+        </button>
+        <button data-tab="plan">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M7 3v4m10-4v4M3 10h18m-14 5 3 3 6-5" /></svg
+          >复习计划
+        </button>
+        <button data-tab="errors">
+          <svg viewBox="0 0 24 24">
+            <path d="M5 4q0-1 2-1h10q2 0 2 1v17l-7-5-7 5z" /></svg
+          >错题本 <span id="count"></span>
+        </button>
+        <button data-tab="log">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 11a9 9 0 1 1 3 8M3 5v6h6M12 7v6l4 2" /></svg
+          >学习记录
+        </button>
+      </nav>
+      <section id="side"></section>
+      <footer>
+        <button id="add">＋　添加课程</button
+        ><small><i></i> 本机存储 · SQLite</small>
+      </footer>
+    </aside>
+    <main>
+      <header>
+        <div id="trail"></div>
+        <button id="download">导出记录　↓</button>
+      </header>
+      <div id="room"></div>
+    </main>
+    <dialog id="help">
+      <form method="dialog"><button aria-label="关闭">×</button></form>
+      <h2>添加你的课程</h2>
+      <p>
+        在 Codex
+        对话中使用下面的提示词，把主题换成你想学的内容。也可以附上教材或真题。
+      </p>
+      <pre id="prompt">
+$study-weave 我想学机械原理，每天有 25 分钟。请根据我的材料建课，配上分步图解和变式题，然后打开学习台。</pre
+      >
+      <button class="solid" id="copy">复制提示词</button>
+      <button id="demo">打开示例课程</button>
+      <p>新课程会自动出现在左侧。示例有独立记录，不计入正式课程。</p>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="/_vendor/katex/katex.min.js"></script>
+    <script src="/assets/vendor/purify.min.js"></script>
+    <script src="/assets/room.js"></script>
+  </body>
+</html>

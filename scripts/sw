@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+envdir="$HOME/.local/share/good-learning"
+if [ -d "$envdir/TinyTeX/bin/universal-darwin" ]; then
+  PATH="$envdir/TinyTeX/bin/universal-darwin:$PATH"
+fi
+if [ -x "$envdir/venv/bin/python3" ]; then PATH="$envdir/venv/bin:$PATH"; fi
+export PATH
+exec python3 "$(dirname "$0")/study.py" "$@"

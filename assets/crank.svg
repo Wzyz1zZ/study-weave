@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 204">
+<rect x="0" y="0" width="660" height="204" rx="14" fill="#f5f7ff"/>
+<g fill="none" stroke="#9aa7c8" stroke-dasharray="5 4">
+<path d="M20 119H626"/><circle cx="123" cy="119" r="59"/>
+</g>
+<path d="M295 88H591M295 150H591" fill="none" stroke="#7586a6" stroke-width="3"/>
+<rect x="480" y="93" width="70" height="52" rx="5" fill="#ffe0a7" stroke="#b87526" stroke-width="2"/>
+<g fill="none" stroke-width="15" stroke-linecap="round">
+<path d="M159 72L515 119" stroke="#089588"/>
+<path d="M123 119L159 72" stroke="#6151d8"/>
+</g>
+<g fill="white" stroke="#273654" stroke-width="3">
+<circle cx="123" cy="119" r="7"/><circle cx="159" cy="72" r="7"/><circle cx="515" cy="119" r="7"/>
+</g>
+<g font-size="16" font-weight="600" text-anchor="middle" fill="#1d2e4d">
+<text x="124" y="37" fill="#5543cf">曲柄绕 O 转动</text>
+<text x="105" y="111">O</text><text x="177" y="66">A</text>
+<text x="315" y="62" fill="#087e77">连杆传递运动</text>
+<text x="538" y="123">B</text><text x="510" y="181" fill="#975017">滑块沿导轨往复</text>
+</g></svg>
