@@ -48,6 +48,7 @@ def validate(plan):
     require(isinstance(plan, dict) and valid_id(plan.get("id")), "课程编号格式有误")
     text(plan["title"], 100)
     text(plan["goal"])
+    require(type(plan.get("recallFirst", False)) is bool, "先自测标记需要布尔值")
     if plan.get("deadline") not in (None, ""):
         when = text(plan["deadline"], 10)
         require(

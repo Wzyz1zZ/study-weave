@@ -432,7 +432,9 @@ function plan() {
   const first = ordered[0];
   const reason = !ids.length
     ? d.deferred
-      ? "剩余时间不够放入下一节，今天可以先停在这里。"
+      ? d.remaining
+        ? "剩余时间不够放入下一节，今天可以先停在这里。"
+        : "今天安排的时间已用完。未完成的题已保留，也可以手动选择单元继续。"
       : "本轮已完成，下次复习按日期安排。"
     : "按订正、到期、优先知识点的顺序安排。";
   return `<div class="over">REVIEW　 /　 ${state.today}</div><div class="spread"><h1>复习计划</h1>
@@ -563,6 +565,7 @@ async function load() {
     let [cid, uid, t, target] = location.hash.slice(1).split("/");
     const list = data.courses;
     ai = data.ai;
+    if (window.setCourseAvailability) window.setCourseAvailability(ai);
     lastStamp = stamp;
     $("course").innerHTML = list
       .map(
@@ -612,6 +615,7 @@ async function load() {
       tab === "learn" &&
       (retry !== null ||
         t === "recall" ||
+        state.recallFirst ||
         ["到期复习", "待订正"].includes(unit.status))
         ? "recall"
         : "study";
@@ -678,6 +682,7 @@ async function sync() {
   try {
     const stamp = JSON.stringify(await api("changes"));
     if (!busy && lastStamp && stamp !== lastStamp) {
+      if ($("help").open || $("timeDialog").open) return;
       if (document.querySelector(".choice[aria-pressed=true]")) {
         toast("记录已更新，提交前请确认题目");
         lastStamp = stamp;

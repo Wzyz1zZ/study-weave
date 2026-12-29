@@ -1,26 +1,27 @@
 <div align="center">
-  <img src="assets/mark.svg" width="64" alt="">
+  <img src="assets/mark.svg" width="52" alt="">
   <h1>StudyWeave · 织学</h1>
-  <p><strong>把今天答错的题，变成下一课的起点。</strong></p>
-  <p>一个把交互图解、随堂练习和间隔复习放进同一份学习记录的 Codex Skill。</p>
-  <p><a href="#一分钟试用">快速开始</a> · <a href="#用自己的资料开课">用自己的资料</a> · <a href="docs/field-test.md">试学与研究依据</a> · <a href="references/bridge.md">数据接口</a> · <a href="README.en.md">English</a></p>
+  <p><strong>今天猜对的题，明天还能独立做对吗？</strong></p>
+  <p>一个能记住错题的 Codex 学习助手，把图解、随堂练习和间隔复习接在一起。</p>
+  <p><b><a href="https://wzyz1zz.github.io/study-weave/?lang=zh">▶ 在线试学 60 秒</a></b>　·　<a href="#本机安装">本机安装</a>　·　<a href="docs/field-test.md">设计依据</a>　·　<a href="README.en.md">English</a></p>
 </div>
 
-![StudyWeave 学习台，左边拖动曲柄观察滑块，右边随堂自测](docs/lab.png)
+[![拖动曲柄，回答问题，模拟明天的复习。点击进入互动演示。](docs/preview.png)](https://wzyz1zz.github.io/study-weave/?lang=zh)
 
-**曲柄转一圈，滑块完成几次完整往复？** 拖动角度，试着回答。选了“两次”？点「带着这道错题看图解」，导师就能看到你选了什么。回到自测，下一题换成「曲柄转过 180° 时，滑块在哪里？」。
+**先试一道题。** [拖动曲柄](https://wzyz1zz.github.io/study-weave/?lesson=mechanics&lang=zh)，或 [挑战 Python 列表切片](https://wzyz1zz.github.io/study-weave/?lesson=python&lang=zh)。第一题勾选「我在猜」，做完变式后点「模拟明天复习」，看看原题是否回来。试玩无需安装和登录，刷新后清空本轮作答。也可以下载 [单文件演示](https://github.com/Wzyz1zZ/study-weave/raw/refs/heads/main/docs/index.html) 离线打开。
 
-- **网页和对话接得上。** 浏览器里做的题、选中的追问和复述，都按知识点记录。在 Codex 里继续学习时，Skill 会先读取它们。
-- **先自己想，再拿提示。** 点「先自测」收起选项和讲解。猜对、看提示后答对，都会安排再次独立验证。
-- **错题改变顺序。** 先订正，再复习到期内容，最后学新课。答对变式后，原题仍在错题本里等你独立复做。
-- **今天只有 15 分钟也能学。** 当天调整时间，优先排入能放下的任务。完成 8 分钟和 7 分钟两个单元后，下一节留到以后。
-- **可以带走。** 导出 Markdown 和 JSON，或打印计划、错题本与两种留白的练习。记录默认留在本机。
+| 你今天做了什么 | 织学下次怎么教 |
+| --- | --- |
+| 原题答错，变式答对 | 继续保留原题，独立复做后再移出待办 |
+| 看提示或没把握，但选对了 | 记录这次帮助，次日先独立验证 |
+| 今天只有 15 分钟 | 优先订正和到期内容，预计时间用完即暂停，明天恢复默认安排 |
+| 在网页做题，再回到 Codex | 读取同一份本地记录，按题目和原答继续讲解 |
 
-## 一分钟试用
+## 本机安装
 
-需要 Python 3.10+ 和现代浏览器。示例、判题、学习记录和复习队列只用 Python 标准库，无需 API Key、Node.js 或数据库服务。
+使用 Python 3.10+ 和现代浏览器。本地练习、导入、离线建课和复习只依赖 Python 标准库。启用 AI 功能需另行登录 Codex。
 
-在 macOS 或 Linux 的终端执行。私有阶段需要有仓库读取权限。
+**macOS / Linux**　在终端执行。
 
 ```sh
 git clone https://github.com/Wzyz1zZ/study-weave.git "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
@@ -28,16 +29,16 @@ cd "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
 python3 scripts/study.py demo
 ```
 
-也可以下载源码 ZIP，将包含 `SKILL.md` 的文件夹命名为 `study-weave`，放进 Codex 的 `skills` 目录。重新加载技能后，在新对话输入：
+**下载使用**　[获取 ZIP](https://github.com/Wzyz1zZ/study-weave/archive/refs/heads/main.zip)，解压后进入含 `SKILL.md` 的目录。在 Windows 可用 `py -3 scripts/study.py demo`。仅用本地学习台无需安装 Skill。要在 Codex 中调用，请把该目录改名为 `study-weave` 并放进 Codex 的 `skills` 目录，重新加载技能后在新对话输入下面这句话。
 
 ```text
 $study-weave 打开机械原理示例。先让我自己试，不要公布答案。
 ```
 
-在左侧切换「复习计划」「错题本」「学习记录」。示例课有独立编号，练习不会计入其他科目。交互机械模型是这门示例课的专用组件，普通课程支持分步文字、数学公式和 SVG 图解。
-
 <details>
-<summary>看看答错之后的界面</summary>
+<summary>查看完整版学习台与错题反馈</summary>
+
+![学习台和交互图解](docs/lab.png)
 
 ![错题反馈与图解入口](docs/correction.png)
 
@@ -45,7 +46,15 @@ $study-weave 打开机械原理示例。先让我自己试，不要公布答案�
 
 ## 用自己的资料开课
 
-**在学习台开课。** 点「添加课程」，填主题、时间和参考内容，选择「生成课程预览」。核对范围和出处，需要时展开检查题目与答案，最后点「保存并开始」。首次生成 1–3 个单元，每节有两道题。也可导入符合[课程格式](references/bridge.md)的 JSON 文件，导入和判题都可离线完成。进度快照不能直接当成课程导入。
+**离线开练。** 点「添加课程 → 粘贴问答」，从表格粘贴两列或三列，也可以点「填入示例」。每行依次写题目、答案和可选提示。行首星号标记优先题。需要 3–60 行、至少三个不同答案。程序从其他答案中抽取干扰项，请在预览中核对每题只有一个正确答案。
+
+```text
+*水的化学式 | H₂O | 两个氢原子
+二氧化碳的化学式 | CO₂
+氧气的化学式 | O₂
+```
+
+**用 AI 编课。** 在「添加课程」里切到「Codex 编课」，填写主题、时间和参考内容。生成预览后，核对范围与答案，再点「保存并开始」。首次生成 1–3 个单元，每节有两道题。也可直接导入[课程 JSON](references/bridge.md)。进度快照不能直接当成课程导入。
 
 **在对话里开课。** 把教材、真题或课程大纲交给 Codex，再说一句话。下面是三次不同的对话。
 
@@ -95,18 +104,22 @@ sh scripts/sw export slider-lab ../study-print --pdf
 ## 数据、成本与边界
 
 - 默认地址为 `http://127.0.0.1:4189`。用 `STUDY_WEAVE_PORT` 改端口，`STUDY_WEAVE_HOME` 改数据目录。两个环境共存时同时区分目录和端口。需要前台运行可用 `sh scripts/sw serve`，按 Ctrl+C 停止。后台服务在关闭网页后仍会运行。
-- 本地文件默认在 `~/.study-weave/`，数据库未加密。程序不推送学习记录到 GitHub，不提供多设备云同步。向 Codex 提交的内容会由所使用的模型服务处理。网页生成课程时会发送主题、每日时长和粘贴的参考内容。发起追问时会携带该单元内容、近期作答和相关问答，消耗 Codex 额度。网页调用禁用 shell、插件和网页搜索。生成结果可能出错，请对照原资料核实。
-- 从初版更新时先备份数据库，停止旧的本机服务，更新技能目录后重新运行 open 并刷新页面。初次启动会添加按日预算表，保留原有课程、问答和作答。
+- 本地文件默认在 `~/.study-weave/`，数据库未加密。程序不推送学习记录到 GitHub，不提供多设备云同步。向 Codex 提交的内容会由所使用的模型服务处理。选择「Codex 编课」生成时会发送主题、每日时长和粘贴的参考内容。发起追问时会携带该单元内容、近期作答和相关问答，消耗 Codex 额度。网页调用禁用 shell、插件和网页搜索。生成结果可能出错，请对照原资料核实。
+- 从旧版更新时先备份数据库，停止旧的本机服务，更新技能目录后重新运行 open 并刷新页面。初次启动会添加按日预算表，保留原有课程、问答和作答。
 - 可按 [迁移说明](references/bridge.md) 增量导入原 Vibe 项目问答。旧 Good Learning 文档由 Skill 按来源整理。两个原安装保留各自数据，不在后台改写。
 - 在 macOS 上实测过。其他平台请先运行 doctor，检查 Codex CLI 路径、字体和 TeX。桌面和窄屏布局使用同一套网页，服务仅对本机开放。
 
 ## 参与开发
 
+觉得有用，可以点 **Star** 收藏，或者用试玩页的「复制挑战链接」邀请同学试一道题。链接只包含题型和语言。
+
+欢迎[反馈体验问题](https://github.com/Wzyz1zZ/study-weave/issues/new/choose)，也欢迎贡献一门短课。请先看[贡献指南](CONTRIBUTING.md)。
+
 ```sh
 python3 -m unittest discover -s tests -v
 ```
 
-欢迎提交一门能独立运行的短课、一个可验证的互动图解，或复现步骤清晰的问题。课程结构见 [examples/mechanics.json](examples/mechanics.json)。请使用自编或获得授权的内容，别提交真实成绩和私人文件。
+
 
 ## 来源与许可
 

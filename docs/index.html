@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>StudyWeave · 织学 — Try a 60-second lesson</title>
+    <meta
+      name="description"
+      content="Drag a crank or slice a Python list. See how a mistake becomes tomorrow’s practice. 免费互动体验，先自己试，再看提示。"
+    />
+    <meta name="theme-color" content="#f6f8fc" />
+    <meta name="referrer" content="no-referrer" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #152341;
+        --sub: #50617b;
+        --line: #dce3ef;
+        --main: #5342d7;
+        --sea: #007569;
+        --pale: #f6f8fc;
+        --white: #fff;
+      }
+      body {
+        margin: 0;
+        background: var(--pale);
+        color: var(--ink);
+        font:
+          16px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          "PingFang SC",
+          sans-serif;
+      }
+      header,
+      main,
+      footer {
+        width: min(1130px, 92%);
+        margin: auto;
+      }
+      header,
+      nav,
+      .row,
+      .tabs,
+      .action,
+      footer,
+      .brand,
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      footer,
+      .row {
+        justify-content: space-between;
+      }
+      header {
+        padding: 24px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font-size: 24px;
+        letter-spacing: -1px;
+        gap: 9px;
+      }
+      .brand svg {
+        width: 38px;
+      }
+      b,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      a,
+      button,
+      input {
+        font: inherit;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      a,
+      button {
+        text-decoration: none;
+        color: inherit;
+        font-weight: 600;
+        font-size: 14px;
+        line-height: 1.45;
+        border: 0;
+        background: transparent;
+        padding: 10px 15px;
+        border-radius: 10px;
+      }
+      button:hover,
+      a:hover {
+        background: #e7eaf6;
+      }
+      :focus-visible {
+        outline: 3px solid #756afa;
+        outline-offset: 3px;
+      }
+      .main {
+        background: var(--ink);
+        color: white;
+      }
+      .main:hover {
+        background: var(--main);
+      }
+      .hero {
+        padding: 34px 0 27px;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 22px;
+      }
+      h1 {
+        font-size: clamp(28px, 4.1vw, 50px);
+        line-height: 1.18;
+        letter-spacing: -1.8px;
+        margin: 10px 0;
+      }
+      h1 em {
+        color: var(--main);
+        font-style: normal;
+      }
+      p {
+        color: var(--sub);
+      }
+      .kicker,
+      small,
+      output {
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.5px;
+      }
+      .kicker {
+        color: var(--main);
+        letter-spacing: 2px;
+      }
+      .tabs {
+        background: #e7ebf4;
+        border-radius: 13px;
+        padding: 4px;
+        gap: 4px;
+      }
+      .tabs button {
+        color: var(--sub);
+        padding: 9px 15px;
+      }
+      .tabs [aria-pressed="true"] {
+        background: white;
+        box-shadow: 0 2px 4px #18244312;
+        color: var(--ink);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.16fr 1fr;
+        gap: 20px;
+      }
+      section {
+        min-width: 0;
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 27px;
+        border-radius: 21px;
+        box-shadow: 0 5px 14px #12284b04;
+      }
+      h2 {
+        font-size: 23px;
+        line-height: 1.4;
+        letter-spacing: -0.45px;
+      }
+      .pill,
+      output {
+        background: #e1f6f1;
+        color: var(--sea);
+        padding: 6px 12px;
+        border-radius: 30px;
+      }
+      .canvas {
+        margin: 22px 0 16px;
+        border-radius: 14px;
+        padding: 8px;
+        background:
+          radial-gradient(#dce3ef 0.8px, transparent 1px) 0 0 / 14px 14px,
+          #f6f9ff;
+      }
+      .canvas svg {
+        display: block;
+        width: 100%;
+      }
+      .controls input {
+        flex: 1;
+        width: 100px;
+        accent-color: var(--main);
+      }
+      #play {
+        background: var(--main);
+        color: white;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        padding: 0;
+      }
+      #observe {
+        font-size: 14px;
+        margin-top: 18px;
+      }
+      #quiz {
+        background: #152340;
+        color: white;
+        border-color: #152340;
+        display: flex;
+        flex-direction: column;
+      }
+      #quiz small {
+        color: #7de6d1;
+      }
+      #quiz h2 {
+        font-size: 23px;
+        min-height: 64px;
+        margin: 21px 0 12px;
+      }
+      #quiz p {
+        color: #d5dff6;
+        font-size: 15px;
+      }
+      #quiz button {
+        color: white;
+      }
+      #quiz .choice {
+        background: #21304f;
+        text-align: left;
+        display: flex;
+        align-items: center;
+        width: 100%;
+        gap: 15px;
+        margin: 10px 0;
+        border: 1px solid #40506d;
+        font-size: 16px;
+        padding: 12px;
+      }
+      #quiz .choice:hover {
+        background: #304064;
+        border-color: #9a92f8;
+      }
+      #quiz button:focus-visible {
+        outline-color: #8fffe3;
+      }
+      .choice b {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 28px;
+        border: 1px solid #5e6b85;
+        font-size: 13px;
+        border-radius: 7px;
+        color: #acbcdc;
+      }
+      #quiz .next {
+        color: #132641;
+        background: #77e5cc;
+        width: 100%;
+        font-size: 16px;
+        padding: 13px;
+        margin-top: 18px;
+      }
+      #quiz .next:hover {
+        background: #a9f4e7;
+      }
+      #hint {
+        padding-left: 0;
+      }
+      #quiz #hint {
+        color: #c4bcff;
+      }
+      #quiz #hint:hover,
+      #quiz #restart:hover {
+        color: var(--ink);
+      }
+      #quiz #restart {
+        padding: 5px 10px;
+        font-size: 13px;
+        color: #c5cfea;
+      }
+      #quiz .reason {
+        padding: 14px 16px;
+        background: #233454;
+        border-radius: 12px;
+        margin: 14px 0;
+        border-left: 3px solid #79dfc8;
+      }
+      #quiz .reason.miss {
+        border-color: #ffbf80;
+      }
+      #quiz .reason b {
+        display: block;
+        margin-bottom: 8px;
+      }
+      #quiz .low {
+        font-size: 14px;
+        color: #c5d1ed;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+      #guess {
+        accent-color: #8deacf;
+        width: 17px;
+        height: 17px;
+      }
+      .bottom {
+        margin-top: auto;
+        padding-top: 12px;
+        flex-wrap: wrap;
+      }
+      #quiz .feedback {
+        margin: auto 0;
+      }
+      .summary {
+        margin-top: 19px;
+        padding: 19px 23px;
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        gap: 17px;
+        background: #edf0fc;
+        border: 1px solid #dce1f7;
+        border-radius: 16px;
+      }
+      .summary b {
+        font-size: 14px;
+        color: #4639b2;
+      }
+      .summary p {
+        font-size: 14px;
+      }
+      .summary button {
+        color: var(--main);
+        padding: 6px;
+      }
+      footer {
+        padding: 24px 0 35px;
+        color: var(--sub);
+        flex-wrap: wrap;
+      }
+      footer a {
+        color: var(--main);
+        padding: 6px 0;
+      }
+      footer p {
+        font-size: 13px;
+      }
+      #copy {
+        border: 1px solid #c9d3e4;
+      }
+      #python {
+        padding: 15px 12px;
+      }
+      code,
+      .cells {
+        font:
+          600 clamp(14px, 2vw, 19px) ui-monospace,
+          monospace;
+      }
+      .cells {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 9px;
+        margin: 22px 0 16px;
+        text-align: center;
+      }
+      .cells div {
+        background: white;
+        border: 2px solid #dae1ec;
+        border-radius: 9px;
+        padding: 16px 0;
+      }
+      .cells div.lit {
+        border-color: #6a5adf;
+        color: #5141d1;
+        background: #eeedff;
+      }
+      .cells small {
+        display: block;
+        color: var(--sub);
+        margin-bottom: 14px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 850px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          padding: 25px 0 18px;
+        }
+        .grid,
+        .summary {
+          gap: 12px;
+        }
+        section {
+          padding: 20px;
+        }
+        .canvas svg {
+          max-height: 246px;
+        }
+        .summary {
+          grid-template-columns: 1fr auto;
+        }
+        .summary p {
+          grid-area: 2/1/3/3;
+        }
+        .hero p {
+          font-size: 14px;
+        }
+        .canvas {
+          margin: 13px 0;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .brand svg {
+          width: 30px;
+        }
+        header {
+          padding: 14px 0;
+        }
+        header a,
+        header button {
+          padding: 8px;
+        }
+        nav {
+          gap: 3px;
+        }
+        #quiz h2 {
+          min-height: 0;
+          margin-top: 10px;
+        }
+      }
+      @media (max-width: 440px) {
+        .brand {
+          font-size: 18px;
+          gap: 4px;
+        }
+        header {
+          gap: 3px;
+        }
+        h2,
+        #quiz h2 {
+          font-size: 19px;
+        }
+        .tabs {
+          width: 100%;
+        }
+        .tabs button {
+          flex: 1;
+          padding: 7px 0;
+        }
+        section {
+          padding: 16px;
+        }
+        .hero {
+          gap: 14px;
+        }
+        .kicker {
+          font-size: 10px;
+        }
+        .grid {
+          gap: 14px;
+        }
+        #observe {
+          margin-top: 10px;
+        }
+        .summary {
+          padding: 14px;
+        }
+        .canvas {
+          padding: 3px;
+        }
+        #quiz .choice {
+          padding: 9px;
+        }
+        h1 {
+          letter-spacing: -1px;
+        }
+        .controls {
+          gap: 7px;
+        }
+        footer {
+          gap: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b class="brand"
+        ><svg viewBox="0 0 40 40" aria-hidden="true">
+          <g stroke-linecap="round" fill="none" stroke-width="5">
+            <path
+              stroke="#6455dc"
+              d="M4 12Q12 12 20 20T36 28M4 20Q12 20 20 28T36 36"
+            />
+            <path
+              stroke="#139e93"
+              d="M4 28Q12 28 20 20T36 12M4 20Q12 20 20 12T36 4"
+            />
+          </g></svg
+        >StudyWeave</b
+      >
+      <nav>
+        <button id="language"></button
+        ><a
+          class="main"
+          href="https://github.com/Wzyz1zZ/study-weave"
+          target="_blank"
+          rel="noopener"
+          >☆ GitHub ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <div class="hero row">
+        <div>
+          <b class="kicker">STUDYWEAVE　/　60 SEC LAB</b>
+          <h1 id="title"></h1>
+          <p id="subtitle"></p>
+        </div>
+        <div class="tabs">
+          <button id="mechanics"></button><button id="lists">Python</button>
+        </div>
+      </div>
+      <div class="grid">
+        <section>
+          <div class="row">
+            <h2 id="visualTitle"></h2>
+            <output id="value"></output>
+          </div>
+          <div class="canvas">
+            <svg
+              viewBox="0 0 520 242"
+              id="diagram"
+              role="img"
+              aria-labelledby="alt"
+            >
+              <title id="alt"></title>
+              <pattern
+                width="7"
+                height="7"
+                id="hatch"
+                patternUnits="userSpaceOnUse"
+              >
+                <path d="M0 7L7 0" stroke="#8b9fbe" stroke-width="1.3" />
+              </pattern>
+              <g stroke="#99abcb" stroke-dasharray="5 4">
+                <path d="M15 127H505" />
+                <circle
+                  cx="107"
+                  cy="127"
+                  r="74"
+                  stroke="#a399ee"
+                  fill="#7962fc10"
+                  stroke-width="1.6"
+                />
+              </g>
+              <path
+                d="M85 155L107 120L129 155Z"
+                fill="#a6b7d1"
+                stroke="#536583"
+                stroke-width="2"
+              />
+              <path
+                fill="url(#hatch)"
+                d="M74 156h66v9H74zM227 87h252v10H227zM227 157h252v10H227z"
+              />
+              <path
+                stroke="#4e6486"
+                stroke-width="3"
+                d="M74 156h66M227 97h252M227 157h252"
+              />
+              <g id="block">
+                <rect
+                  x="-34"
+                  y="101"
+                  height="52"
+                  width="68"
+                  fill="#ffe4aa"
+                  stroke="#ce7a15"
+                  stroke-width="2"
+                  rx="6"
+                />
+                <path
+                  d="M-21 109h42M-21 145h42"
+                  stroke="#efa844"
+                  stroke-width="2"
+                />
+              </g>
+              <g stroke-linecap="round">
+                <path id="rod" stroke="#06948a" stroke-width="17" />
+                <path
+                  id="axis"
+                  stroke="#aaf4dd"
+                  stroke-dasharray="6 6"
+                  stroke-width="1.7"
+                />
+                <path id="crank" stroke="#6053db" stroke-width="21" />
+              </g>
+              <g stroke="#1e3250" stroke-width="3.5" fill="#fff">
+                <circle cx="107" cy="127" r="8" />
+                <circle id="joint" r="8" />
+                <circle id="pin" cy="127" r="8" />
+              </g>
+              <g font-size="15" font-weight="600">
+                <text id="crankText" x="36" y="31" fill="#5f50d8"></text>
+                <text id="rodText" x="216" y="31" fill="#007569"></text>
+                <text id="blockText" x="406" y="73" fill="#9a5107"></text>
+                <path
+                  d="M267 192v13m148 -13v13M267 198h148"
+                  stroke="#8498b4"
+                  stroke-width="1.6"
+                />
+                <circle id="cursor" r="5" cy="198" fill="#008676" />
+                <text
+                  text-anchor="middle"
+                  x="341"
+                  y="225"
+                  fill="#50617b"
+                  id="travel"
+                ></text>
+              </g>
+            </svg>
+            <div id="python" hidden>
+              <code id="code"></code>
+              <div id="cells" class="cells"></div>
+              <p id="pythonTip"></p>
+            </div>
+          </div>
+          <div class="controls">
+            <button id="play">▶</button
+            ><input
+              id="angle"
+              type="range"
+              min="0"
+              max="360"
+              value="46"
+            /><button id="zero"></button>
+          </div>
+          <p id="observe"></p>
+        </section>
+        <section id="quiz">
+          <div class="row">
+            <small id="stage"></small><button id="restart"></button>
+          </div>
+          <div id="question" aria-live="polite"></div>
+          <div class="bottom row" id="extras">
+            <button id="hint"></button
+            ><label class="low"
+              ><input type="checkbox" id="guess" /><span id="guessText"></span
+            ></label>
+          </div>
+        </section>
+      </div>
+      <div class="summary">
+        <b id="label"></b>
+        <p id="record" aria-live="polite"></p>
+        <button id="copy"></button>
+      </div>
+    </main>
+    <footer>
+      <p id="privacy"></p>
+      <a
+        id="install"
+        href="https://github.com/Wzyz1zZ/study-weave#readme"
+        target="_blank"
+        rel="noopener"
+      ></a>
+    </footer>
+    <noscript
+      >Enable JavaScript to try the demo. 请启用 JavaScript 体验练习。</noscript
+    >
+    <script>
+      "use strict";
+      const $ = (id) => document.getElementById(id),
+        params = new URLSearchParams(location.search);
+      let en = params.has("lang")
+        ? params.get("lang") === "en"
+        : !navigator.language.toLowerCase().startsWith("zh");
+      let py = params.get("lesson") === "python",
+        frame,
+        phase = 0,
+        used = false,
+        guess = false,
+        answer = null,
+        historyRows = [],
+        orig = 0;
+      const t = (zh, eng) => (en ? eng : zh);
+      const set = (id, zh, eng) => ($(id).textContent = t(zh, eng));
+      function bank() {
+        return py
+          ? [
+              [
+                t("取 a[1:3]，结果是什么？", "What does a[1:3] return?"),
+                ["[20, 30, 40]", "[20, 30]", "[10, 20, 30]"],
+                1,
+                t(
+                  "左端点包含在内，右端点不包含在内。",
+                  "Include the start index and exclude the stop.",
+                ),
+                t(
+                  "取索引 1、2，不取 3。得到 [20, 30]。",
+                  "Indices 1 and 2 are included. Index 3 is excluded.",
+                ),
+              ],
+              [
+                t(
+                  "换个条件。a[-2:] 会取出什么？",
+                  "A twist. What does a[-2:] return?",
+                ),
+                ["[30, 40]", "[10, 20]", "[20, 30]"],
+                0,
+                t(
+                  "从末尾倒数两项，到列表末尾。",
+                  "Count two places back from the end. The stop is omitted.",
+                ),
+                t(
+                  "负索引 -2 是 30 的位置。省略终点会一直取到最后。",
+                  "Index -2 points to 30. Without a stop, the slice runs to the end.",
+                ),
+              ],
+              [
+                t("这次 a[::2] 的结果是什么？", "What does a[::2] return?"),
+                ["[20, 40]", "[10, 20]", "[10, 30]"],
+                2,
+                t(
+                  "从首项开始，每次下标增加 2。",
+                  "Start at index 0 and step by 2.",
+                ),
+                t(
+                  "取下标 0 和 2，得到 [10, 30]。",
+                  "A step of two takes indices 0 and 2.",
+                ),
+              ],
+            ]
+          : [
+              [
+                t(
+                  "曲柄转一整圈，滑块完成几次完整往复？",
+                  "How many round trips does the slider make in one full turn?",
+                ),
+                [
+                  t("半次", "Half a trip"),
+                  t("一次", "One trip"),
+                  t("两次", "Two trips"),
+                ],
+                1,
+                t(
+                  "先归零，拖到 180°。滑块回到起点了吗？",
+                  "Reset to 0°, then drag to 180°. Is the slider back where it started?",
+                ),
+                t(
+                  "前半圈滑块向左，后半圈返回。去和回合起来是一次完整往复。",
+                  "From 0° to 180° it moves left. The second half brings it back. Out and back count as one trip.",
+                ),
+              ],
+              [
+                t(
+                  "从右端出发，曲柄转过 180°，滑块在哪里？",
+                  "Starting on the right, where is the slider after 180°?",
+                ),
+                [
+                  t("左端", "Left end"),
+                  t("右端", "Right end"),
+                  t("正中间", "Halfway"),
+                ],
+                0,
+                t(
+                  "从 0° 开始，观察连杆和曲柄何时再次共线。",
+                  "Start at 0°. Look for the next alignment of the crank and rod.",
+                ),
+                t(
+                  "从 0° 到 180°，滑块走完单向行程，到达左端。",
+                  "The first half-turn takes the slider across its stroke to the left end.",
+                ),
+              ],
+              [
+                t(
+                  "曲柄转三整圈，滑块换向几次？",
+                  "In three full turns, how often does the slider reverse direction?",
+                ),
+                ["3", "4", "6"],
+                2,
+                t(
+                  "每圈经过两个端点，各换向一次。",
+                  "It turns around once at each end of the stroke.",
+                ),
+                t(
+                  "每圈两次换向，三圈共六次。",
+                  "Two reversals per turn times three turns give six.",
+                ),
+              ],
+            ];
+      }
+      function draw() {
+        const n = +$("angle").value;
+        if (py) {
+          $("value").textContent = "i = " + n;
+          $("cells").innerHTML = [10, 20, 30, 40]
+            .map(
+              (v, i) =>
+                '<div class="' +
+                (i === n ? "lit" : "") +
+                '"><small>' +
+                i +
+                " / " +
+                (i - 4) +
+                "</small>" +
+                v +
+                "</div>",
+            )
+            .join("");
+          $("code").textContent = "a = [10, 20, 30, 40]";
+          $("pythonTip").textContent =
+            "a[" + n + "] = a[" + (n - 4) + "] = " + (10 + n * 10);
+          return;
+        }
+        const r = (n * Math.PI) / 180,
+          x = 107 + 74 * Math.cos(r),
+          y = 127 - 74 * Math.sin(r),
+          b = x + Math.sqrt(234 ** 2 - (127 - y) ** 2);
+        $("value").textContent = "θ = " + n + "°";
+        $("crank").setAttribute("d", "M107 127L" + x + " " + y);
+        for (const id of ["rod", "axis"])
+          $(id).setAttribute("d", "M" + x + " " + y + "L" + b + " 127");
+        $("block").setAttribute("transform", "translate(" + b + " 0)");
+        $("joint").setAttribute("cx", x);
+        $("joint").setAttribute("cy", y);
+        for (const id of ["pin", "cursor"]) $(id).setAttribute("cx", b);
+      }
+      function stop() {
+        cancelAnimationFrame(frame);
+        frame = null;
+        $("play").textContent = "▶";
+        $("play").setAttribute("aria-label", t("播放", "Play"));
+      }
+      $("play").onclick = () => {
+        if (frame) return stop();
+        const start = performance.now(),
+          initial = +$("angle").value;
+        function tick(ms) {
+          const f = Math.min(1, (ms - start) / 5700);
+          $("angle").value = py
+            ? (initial + Math.floor(f * 4)) % 4
+            : Math.round((initial + 360 * f) % 360);
+          draw();
+          if (f >= 1) stop();
+          else frame = requestAnimationFrame(tick);
+        }
+        $("play").textContent = "Ⅱ";
+        $("play").setAttribute("aria-label", t("暂停", "Pause"));
+        frame = requestAnimationFrame(tick);
+      };
+      $("angle").oninput = () => {
+        stop();
+        draw();
+      };
+      $("zero").onclick = () => {
+        stop();
+        $("angle").value = 0;
+        draw();
+      };
+      function reviewTarget() {
+        for (const row of historyRows.slice(0, 2))
+          if (!row.solo) return row.item;
+        return 2;
+      }
+      function render() {
+        const task = phase === 2 ? orig : phase;
+        const [question, opts, key, hint, why] = bank()[task];
+        const panel = $("question"),
+          done = answer !== null;
+        $("extras").hidden = done;
+        $("hint").hidden = used;
+        $("guess").checked = guess;
+        $("stage").textContent = [
+          t("01　先试一题", "01　FIRST TRY"),
+          t("02　换个条件", "02　VARIATION"),
+          t("03　模拟次日", "03　NEXT DAY · SIMULATED"),
+        ][phase];
+        panel.innerHTML = "";
+        const add = (tag, text, cls) => {
+          let el = document.createElement(tag);
+          el.textContent = text;
+          el.className = cls || "";
+          panel.append(el);
+          return el;
+        };
+        const title = add("h2", question);
+        title.tabIndex = -1;
+        if (!done) {
+          const order = phase === 2 ? [1, 2, 0] : [0, 1, 2];
+          order.forEach((i, no) => {
+            let btn = add("button", "", "choice");
+            const letter = document.createElement("b");
+            letter.textContent = "ABC"[no];
+            btn.append(letter, document.createTextNode(opts[i]));
+            btn.onclick = () => {
+              answer = i;
+              historyRows.push({
+                item: task,
+                correct: i === key,
+                solo: i === key && !used && !guess,
+              });
+              render();
+              $("question").querySelector("h2").focus({ preventScroll: true });
+            };
+          });
+          if (used) add("p", hint, "reason");
+        } else {
+          let ok = answer === key;
+          const result = add("div", "", "reason" + (ok ? "" : " miss"));
+          const label = document.createElement("b");
+          label.textContent =
+            (ok ? t("答对了", "Correct") : t("再看一步", "Take another look")) +
+            "　·　" +
+            opts[key];
+          result.append(label, document.createTextNode(why));
+          let reason = ok
+            ? used || guess
+              ? t(
+                  "这题会留到下次独立验证。",
+                  "This stays in review until you solve it unaided.",
+                )
+              : t("这次是独立答对。", "You solved this independently.")
+            : t("你的选择是「", "You chose “") +
+              opts[answer] +
+              t("」。原题保留在错题本。", "”. This exact question stays open.");
+          if (phase === 1)
+            reason +=
+              " " +
+              (reviewTarget() === 2
+                ? t("明天试试新的挑战。", "Try a fresh problem tomorrow.")
+                : t("明天先回来独立复做。", "Tomorrow starts with a retry."));
+          if (phase === 2 && ok && !used && !guess && orig < 2)
+            reason = t(
+              "原题已独立完成，先前的尝试也保留在记录里。",
+              "Retry cleared. Your earlier attempts stay in the record.",
+            );
+          add("p", reason);
+          const next = add(
+            "button",
+            [
+              t("试一道变式 →", "Try a variation →"),
+              t("模拟明天复习 →", "Jump to tomorrow →"),
+              py
+                ? t("去体验机械原理 →", "Try the mechanism →")
+                : t("去体验 Python →", "Try Python →"),
+            ][phase],
+            "next",
+          );
+          next.onclick = () => {
+            if (phase === 2) return begin(!py);
+            if (phase === 1) orig = reviewTarget();
+            phase++;
+            answer = null;
+            used = guess = false;
+            render();
+            $("question").querySelector("h2").focus({ preventScroll: true });
+          };
+        }
+        const pending = new Set();
+        historyRows.forEach((r) =>
+          r.solo ? pending.delete(r.item) : pending.add(r.item),
+        );
+        $("record").textContent = historyRows.length
+          ? t(
+              "已答 " +
+                historyRows.length +
+                " 次　·　独立答对 " +
+                historyRows.filter((r) => r.solo).length +
+                " 次　·　待独立验证 " +
+                pending.size +
+                " 题",
+              historyRows.length +
+                " attempts　·　" +
+                historyRows.filter((r) => r.solo).length +
+                " independent wins　·　" +
+                pending.size +
+                " pending",
+            )
+          : t(
+              "每道题单独记录。做对变式，原错题依然保留。",
+              "Each question has its own history. Solving a variation keeps the original mistake open.",
+            );
+      }
+      function paint() {
+        stop();
+        document.documentElement.lang = en ? "en" : "zh-CN";
+        $("language").textContent = en ? "中文" : "English";
+        $("title").innerHTML = t(
+          "今天的错题，<em>明天再试。</em>",
+          "Miss it today. <em>Try it tomorrow.</em>",
+        );
+        set(
+          "subtitle",
+          "动手试一题，再看看织学怎样安排下一次练习。",
+          "Try a problem and see how your answer shapes tomorrow’s practice.",
+        );
+        set("mechanics", "机械原理", "Mechanics");
+        $("mechanics").setAttribute("aria-pressed", String(!py));
+        $("lists").setAttribute("aria-pressed", String(py));
+        $("diagram").style.display = py ? "none" : "block";
+        $("python").hidden = !py;
+        $("visualTitle").textContent = py
+          ? t("列表索引", "List indices")
+          : t("曲柄滑块机构", "Slider-crank");
+        $("angle").setAttribute(
+          "aria-label",
+          py ? t("索引", "Index") : t("角度", "Angle"),
+        );
+        set(
+          "alt",
+          "曲柄转动，连杆带动滑块沿水平导轨往复运动",
+          "A rotating crank drives a slider along a horizontal track",
+        );
+        set("crankText", "曲柄", "Crank");
+        set("rodText", "连杆", "Rod");
+        set("blockText", "滑块", "Slider");
+        set("travel", "滑块位置", "Slider position");
+        set("zero", "归零", "Reset");
+        set("restart", "重新开始 ↻", "Restart ↻");
+        set("hint", "给我一点提示 ＋", "Give me a hint ＋");
+        set("guessText", "我在猜", "I'm guessing");
+        $("observe").textContent = py
+          ? t(
+              "拖动滑杆，对照正负索引。试着先在脑中写出切片。",
+              "Drag to compare positive and negative indices. Picture the slice before you answer.",
+            )
+          : t(
+              "拖动角度，或播放一整圈。留意滑块什么时候换向。",
+              "Drag the angle or play a full turn. Watch when the slider changes direction.",
+            );
+        set("label", "本轮记录", "Your session");
+        set("copy", "复制挑战链接", "Copy challenge link");
+        set(
+          "privacy",
+          "独立试玩 · 刷新即重置 · 不上传作答 · 无需登录",
+          "Standalone preview · No login · Answers stay in memory until you reload",
+        );
+        $("install").href =
+          "https://github.com/Wzyz1zZ/study-weave" +
+          (en ? "/blob/main/README.en.md" : "#readme");
+        set(
+          "install",
+          "安装完整版，保存自己的学习记录 ↗",
+          "Install the full version to keep your progress ↗",
+        );
+        draw();
+        render();
+      }
+      function begin(p) {
+        py = p;
+        phase = orig = 0;
+        used = guess = false;
+        historyRows = [];
+        answer = null;
+        $("angle").max = py ? 3 : 360;
+        $("angle").value = py ? 1 : 46;
+        paint();
+      }
+      $("guess").onchange = (e) => (guess = e.target.checked);
+      $("hint").onclick = () => {
+        used = true;
+        render();
+      };
+      $("mechanics").onclick = () => {
+        if (py) begin(false);
+      };
+      $("lists").onclick = () => {
+        if (!py) begin(true);
+      };
+      $("restart").onclick = () => begin(py);
+      $("language").onclick = () => {
+        en = !en;
+        paint();
+      };
+      $("copy").onclick = async () => {
+        let url =
+          "https://wzyz1zz.github.io/study-weave/?lesson=" +
+          (py ? "python" : "mechanics") +
+          "&lang=" +
+          (en ? "en" : "zh");
+        try {
+          await navigator.clipboard.writeText(url);
+          set("copy", "链接已复制 ✓", "Link copied ✓");
+        } catch {
+          window.prompt(t("复制链接", "Copy link"), url);
+        }
+      };
+      begin(py);
+    </script>
+  </body>
+</html>

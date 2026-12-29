@@ -61,6 +61,10 @@
       <div class="over">STUDYWEAVE　/　新课</div>
       <h2>今天想学什么？</h2>
       <div id="setup">
+        <div class="segmented make">
+          <button id="localMode" aria-pressed="true">粘贴问答 · 离线</button>
+          <button id="aiMode" aria-pressed="false">Codex 编课</button>
+        </div>
         <label
           >课程主题<input
             id="topic"
@@ -73,24 +77,47 @@
               id="length"
               required
               type="number"
-              min="5"
+              min="1"
               max="180"
               value="25" /></label
           ><label>目标日期 · 可选<input type="date" id="exam" /></label>
         </div>
-        <label
-          >参考内容 · 可选<textarea
-            id="material"
-            rows="4"
-            maxlength="8000"
-            placeholder="粘贴考纲、笔记或老师强调的题型。请先删去隐私信息。"
-          ></textarea>
-        </label>
-        <p class="notice">
-          生成时会把上面的主题和参考内容发给
-          Codex，使用你的额度。先看预览，再决定是否保存。
-        </p>
-        <button class="solid" id="generate">生成课程预览　→</button>
+        <div id="pairs">
+          <label
+            >每行一题，支持从表格粘贴两列或三列
+            <textarea
+              id="pairsText"
+              rows="5"
+              maxlength="24000"
+              placeholder="题目 | 答案 | 提示（可选）"
+            ></textarea>
+          </label>
+          <div class="spread">
+            <small>3–60 行 · 用 * 标出优先题</small
+            ><button class="link" id="samplePairs">填入示例</button>
+          </div>
+          <p class="notice">
+            全程在本机处理。将其他行的答案作为干扰项，请核对每题只有一个正确选项。
+          </p>
+        </div>
+        <div id="assist" hidden>
+          <label
+            >参考内容 · 可选<textarea
+              id="material"
+              rows="4"
+              maxlength="8000"
+              placeholder="粘贴考纲、笔记或老师强调的题型。请先删去隐私信息。"
+            ></textarea>
+          </label>
+          <p class="notice">
+            生成时会把上面的主题和参考内容发给
+            Codex，使用你的额度。先看预览，再决定是否保存。
+          </p>
+          <p id="missingCli" hidden>
+            未检测到 Codex CLI。可切换到「粘贴问答」直接练习。
+          </p>
+        </div>
+        <button class="solid" id="generate">预览练习　→</button>
         <div class="line">
           <button class="border" id="pickFile">导入本地 JSON</button
           ><input id="file" type="file" accept=".json" hidden />

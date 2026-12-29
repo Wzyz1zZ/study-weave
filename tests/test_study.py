@@ -309,6 +309,56 @@ class ReviewDay(Fixture):
         self.assertIn("今天暂缓", plan)
         self.assertNotIn("本轮优先顺序", plan)
 
+    def test_end_of_budget_pauses_even_after_error(self):
+        s.set_budget(self.db, self.cid, 8)
+        self.answer("K01", 2)
+        state = s.state(self.db, self.cid)
+        self.assertFalse(state["queue"])
+        self.assertEqual(state["daily"]["remaining"], 0)
+        self.assertEqual(len(state["activeErrors"]), 1)
+        self.assertEqual(s.retry_item(self.db, self.cid, "K01", 0)["revision"], 1)
+        self.assertEqual(
+            s.state(self.db, self.cid, date.today() + timedelta(days=1))["queue"][0],
+            "K01",
+        )
+
+    def test_chat_does_not_reveal_last_note(self):
+        with self.db:
+            s.put_doc(
+                self.db,
+                self.cid,
+                "K01",
+                dict(id="q9", q="spoiler", blocks=[dict(t="text", md="spoiler")]),
+            )
+        with patch.object(sys, "argv", ["sw", "today", self.cid]):
+            item = study.main()
+        self.assertNotIn("spoiler", s.dump(item))
+        self.assertEqual(item["recentNotes"][0]["id"], "q9")
+        self.assertIn("spoiler", s.dump(s.notes(self.db, self.cid)))
+
+    def test_tsv_cli(self):
+        path = self.root / "test.tsv"
+        path.write_text("one\t1\n*two\t2\t提示\nthree\t3", encoding="utf-8-sig")
+        with patch.object(
+            sys, "argv", ["sw", "cards", str(path), "小测", "--minutes", "3"]
+        ):
+            cid = study.main()
+        st = s.state(self.db, cid)
+        self.assertEqual(st["queue"], ["C02"])
+        self.assertTrue(st["recallFirst"])
+        self.assertEqual(st["units"][1]["hints"], ["提示"])
+        self.assertNotIn("key", st["units"][1]["question"])
+        with self.db:
+            s.record(
+                self.db,
+                cid,
+                "C02",
+                "done",
+                choice=st["units"][1]["question"]["choices"].index("2"),
+                revision=0,
+            )
+        self.assertEqual(s.state(self.db, cid)["daily"]["independent"], 1)
+
     def test_today_is_compact(self):
         with patch.object(sys, "argv", ["sw", "today", self.cid]):
             today = study.main()
@@ -387,6 +437,39 @@ class LocalAPI(Fixture):
             )
             self.assertEqual(code, 400)
         self.assertFalse(s.history(self.db, self.cid))
+
+    def test_cards_never_call_a_model(self):
+        with patch.object(web, "answer") as model:
+            response, data = self.request(
+                "POST",
+                "/api/cards",
+                dict(title="我的练习", material="A | 甲\nB｜乙\n*C\t丙\t提示\nD | 甲"),
+            )
+            model.assert_not_called()
+        self.assertEqual(response, 200)
+        draft = data["plan"]
+        self.assertEqual(len(s.courses(self.db)), 1)
+        for unit, wanted in zip(draft["units"], "甲乙丙甲"):
+            q = unit["quiz"][0]
+            self.assertEqual(len(set(q["choices"])), 3)
+            self.assertEqual(q["choices"][q["key"]], wanted)
+        self.assertEqual(self.request("POST", "/api/import", draft)[0], 200)
+        self.assertEqual(s.state(self.db, draft["id"])["queue"][0], "C03")
+
+    def test_invalid_cards_give_local_feedback(self):
+        for material in (
+            "a|1\na|2\nc|3",
+            "a|1\nb|1\nc|2",
+            "a|1\nb|2",
+            "a|1\nwrong line\nc|3",
+            "a|1\nb|2\nc|",
+        ):
+            status, info = self.request(
+                "POST", "/api/cards", dict(title="练习", material=material)
+            )
+            self.assertEqual(status, 400)
+            self.assertTrue(info["error"])
+        self.assertEqual(len(s.courses(self.db)), 1)
 
     def test_cross_origin(self):
         self.assertEqual(

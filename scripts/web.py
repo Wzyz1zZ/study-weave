@@ -16,9 +16,11 @@ from pathlib import Path
 from socketserver import TCPServer
 from urllib.parse import parse_qs, urlsplit
 
+import cards
 import store as s
 
 ASSETS = s.BASE / "assets"
+API_VERSION = 3
 PORT = int(os.getenv("STUDY_WEAVE_PORT", "4189"))
 ADDR = f"127.0.0.1:{PORT}"
 URL = "http://" + ADDR
@@ -315,13 +317,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self.static("index.html")
                 if url.path == "/health":
                     return self.send(
-                        {"service": "study-weave", "v": 2, "workspace": home_id()}
+                        {
+                            "service": "study-weave",
+                            "v": API_VERSION,
+                            "workspace": home_id(),
+                        }
                     )
                 if parts[0] in ("assets", "_vendor"):
                     return self.static(
                         ("vendor/" if parts[0] == "_vendor" else "")
                         + "/".join(parts[1:])
                     )
+            if op == "POST" and parts == ["api", "cards"]:
+                return self.send({"plan": cards.preview(body)})
             if op == "POST" and parts == ["api", "generate"]:
                 # No database locks during generation. Preview before persisting.
                 return self.send({"plan": create_plan(body)})

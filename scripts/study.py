@@ -33,6 +33,13 @@ def open_page(path, no_browser):
                     and data.get("workspace") != web.home_id()
                 ):
                     raise RuntimeError("端口上是另一份学习库，请切换 STUDY_WEAVE_PORT")
+                if (
+                    data.get("service") == "study-weave"
+                    and data.get("v") != web.API_VERSION
+                ):
+                    raise RuntimeError(
+                        "旧版学习台仍在运行，请停止旧服务并重新打开，或切换 STUDY_WEAVE_PORT"
+                    )
                 return data.get("service") == "study-weave"
         except (OSError, ValueError, KeyError):
             return False
@@ -260,6 +267,7 @@ def main():
         "doctor": "",
         "demo": "",
         "load": "file",
+        "cards": "file title",
         "extend": "file",
         "status": "course",
         "budget": "course minutes",
@@ -275,6 +283,8 @@ def main():
         sub = subs.add_parser(name)
         for arg in args.split():
             sub.add_argument(arg)
+        if name == "cards":
+            sub.add_argument("--minutes", type=int, default=10)
         if name in ("demo", "open"):
             sub.add_argument("--no-browser", action="store_true")
         if name == "answer":
@@ -380,7 +390,10 @@ def main():
                             brief["next"].pop(field)
                     else:
                         brief["next"]["mode"] = "quiz"
-                brief["recentNotes"] = current["notes"][-3:]
+                brief["recentNotes"] = [
+                    {k: n[k] for k in ("unit", "at", "id", "retell")}
+                    for n in current["notes"][-3:]
+                ]
                 brief["pendingErrors"] = len(current["activeErrors"])
                 return brief
             if cmd == "status":
@@ -393,6 +406,19 @@ def main():
 
                     data["pdfs"] = print_snapshot(data["folder"])
                 return data
+            if cmd == "cards":
+                from cards import preview
+
+                return s.save_plan(
+                    db,
+                    preview(
+                        dict(
+                            title=a.title,
+                            minutes=a.minutes,
+                            material=Path(a.file).read_text(encoding="utf-8-sig"),
+                        )
+                    ),
+                )
             if cmd in ("load", "extend"):
                 return s.save_plan(db, read(a.file), extend=cmd == "extend")
             if cmd == "answer":

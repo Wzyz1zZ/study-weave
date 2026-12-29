@@ -1,8 +1,44 @@
 "use strict";
 (() => {
   const $ = (id) => document.getElementById(id);
-  const msg = (t) => ($("notice").textContent = t);
-  let draft;
+  const msg = (t) => {
+    $("notice").textContent = t;
+    if (t && $("help").open) $("notice").scrollIntoView({ block: "nearest" });
+  };
+  let draft,
+    local = true,
+    hasCLI = true,
+    generating = false;
+  function mode(offline) {
+    local = offline;
+    $("localMode").setAttribute("aria-pressed", String(local));
+    $("aiMode").setAttribute("aria-pressed", String(!local));
+    $("pairs").hidden = !local;
+    $("assist").hidden = local;
+    $("length").min = local ? 1 : 5;
+    $("generate").textContent = local ? "预览练习　→" : "生成课程预览　→";
+    $("generate").disabled = !local && !hasCLI;
+    $("missingCli").hidden = hasCLI;
+    msg("");
+  }
+  window.setCourseAvailability = (enabled) => {
+    hasCLI = enabled;
+    if (!generating && !draft) {
+      $("missingCli").hidden = hasCLI;
+      $("generate").disabled = !local && !hasCLI;
+    }
+  };
+  $("localMode").onclick = () => mode(true);
+  $("aiMode").onclick = () => mode(false);
+  $("samplePairs").onclick = () => {
+    if ($("pairsText").value.trim())
+      return msg("请先清空输入框，避免覆盖你的笔记。");
+    $("topic").value ||= "Python 列表切片";
+    $("pairsText").value =
+      "*[10,20,30,40][1:3] 的结果？ | [20, 30] | 留意右边界。\n[10,20,30,40][-2:] 的结果？ | [30, 40] | 从末尾倒数两个位置。\n[10,20,30,40][:2] 的结果？ | [10, 20] | 起点省略时从头开始。";
+    msg("");
+  };
+  mode(true);
   async function send(path, body) {
     const res = await fetch("/api/" + path, {
       method: "POST",
@@ -37,6 +73,10 @@
       return el;
     }
     add("h2", plan.title);
+    const controls = add("div", "");
+    controls.className = "previewControls";
+    if (plan.recallFirst)
+      add("p", "展开下方题目可核对干扰项。保存后默认先自测。");
     add("p", plan.goal);
     add(
       "small",
@@ -51,7 +91,7 @@
         "h3",
         i + 1 + "　" + u.title + " · " + u.minutes + " 分钟",
       ).className = "line";
-      add("p", u.lesson);
+      if (u.lesson !== u.title) add("p", u.lesson);
       add(
         "small",
         u.quiz.length +
@@ -89,15 +129,22 @@
       try {
         const out = await send("import", draft);
         $("help").close();
-        $("topic").value = $("material").value = $("exam").value = "";
+        $("topic").value =
+          $("pairsText").value =
+          $("material").value =
+          $("exam").value =
+            "";
         clearPreview();
         location.hash = out.id;
       } catch (e) {
         msg(e.message);
+        $("notice").scrollIntoView({ block: "nearest" });
         save.disabled = false;
       }
     };
-    add("button", "返回修改").onclick = clearPreview;
+    const back = add("button", "返回修改");
+    back.onclick = clearPreview;
+    controls.append(save, back);
     pane.hidden = false;
     $("setup").hidden = true;
     msg("");
@@ -129,21 +176,29 @@
       $("topic").focus();
       return msg("先填写课程主题。");
     }
-    if (!$("length").reportValidity()) return;
+    if (!$("length").reportValidity() || !$("exam").reportValidity()) return;
+    if (local && !$("pairsText").value.trim())
+      return msg("粘贴至少三行问答，或点击填入示例试一试。");
     const body = {
       title,
       minutes: Number($("length").value),
       deadline: $("exam").value,
-      material: $("material").value.trim(),
+      material: local ? $("pairsText").value : $("material").value.trim(),
     };
     const controls = [...$("setup").querySelectorAll("button,input,textarea")];
+    generating = true;
     controls.forEach((el) => (el.disabled = true));
-    msg("正在编写分步讲解与练习。可以先关闭窗口，稍后再回来查看预览。");
+    msg(
+      local
+        ? "正在整理本地练习。"
+        : "正在编写分步讲解与练习。可以先关闭窗口，稍后再回来查看预览。",
+    );
     try {
-      show((await send("generate", body)).plan);
+      show((await send(local ? "cards" : "generate", body)).plan);
     } catch (e) {
       msg(e.message);
     } finally {
+      generating = false;
       controls.forEach((el) => (el.disabled = false));
     }
   };

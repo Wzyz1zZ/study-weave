@@ -2,18 +2,37 @@
 
 **Let your last mistake choose your next lesson.** A local-first Codex Skill for visual lessons, practice and spaced review. [中文说明](README.md)
 
-![The interactive slider-crank lesson](docs/lab.png)
+[**Try a 60-second lesson**](https://wzyz1zz.github.io/study-weave/?lang=en) · [Python challenge](https://wzyz1zz.github.io/study-weave/?lesson=python&lang=en) · [Download ZIP](https://github.com/Wzyz1zZ/study-weave/archive/refs/heads/main.zip)
+
+[![Use a slider-crank to see how guided practice works](docs/preview-en.png)](https://wzyz1zz.github.io/study-weave/?lang=en)
+
+Select “I'm guessing” on the first question. Answer a variation, then jump to tomorrow. Does the first question come back? The bilingual preview runs in memory and resets on reload. No account required. You can also open [docs/index.html](docs/index.html) offline.
 
 Drag the crank through a full turn. How many round trips does the slider make? Pick an answer, inspect the feedback and try a variation. The tutor can use your actual response without asking you to retype it.
 
 ## Try it locally
 
-Python 3.10+ and a modern browser are enough for the interactive demo. The interface and bundled teaching prompts are in Chinese. Private repository access is required until publication.
+Python 3.10+ and a modern browser are enough for the interactive demo. The interface and bundled teaching prompts are in Chinese.
 
 ```sh
 git clone https://github.com/Wzyz1zZ/study-weave.git "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
 cd "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
 python3 scripts/study.py demo
+```
+
+On Windows, extract the ZIP and run `py -3 scripts/study.py demo` in the directory containing SKILL.md. Only the optional AI features require Codex.
+
+**Make a deck from your own notes, offline.** Open 添加课程 → 粘贴问答. Paste 3–60 lines with a question, an answer and an optional hint separated by tabs or pipes. The app uses other answers as distractors. Review the choices for ambiguity before saving. Try this example in a UTF-8 file named `notes.tsv`.
+
+```text
+*Capital of Japan | Tokyo | On Honshu
+Capital of Peru | Lima
+Capital of Kenya | Nairobi
+```
+
+```sh
+python3 scripts/study.py cards notes.tsv "World capitals" --minutes 10
+python3 scripts/study.py open
 ```
 
 Reload Codex skills and try this prompt.
@@ -35,6 +54,8 @@ Adjust today's total minutes without changing tomorrow's defaults. Each unit is 
 - Run `python3 scripts/study.py today slider-lab` for the next task or `python3 scripts/study.py budget slider-lab 15` to set today’s total.
 - Run `python3 scripts/study.py export slider-lab ../my-notes` for a new Markdown and JSON snapshot. Add `--pdf` for plain-text worksheets with XeLaTeX and Chinese fonts. SVG maps need only Python. PNG maps also require Pillow.
 - Run `python3 -m unittest discover -s tests -v` to test with isolated data. See the [course example](examples/mechanics.json) and [CLI guide in Chinese](references/bridge.md).
+
+If the project helps you, star it to find it again or share the challenge link. It contains only the lesson and language. [Contributions and bug reports](CONTRIBUTING.md) are welcome.
 
 ## Credits
 

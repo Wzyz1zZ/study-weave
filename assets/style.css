@@ -894,3 +894,37 @@ textarea:focus-visible {
     padding: 6px;
   }
 }
+.make {
+  display: flex;
+  margin: 14px 0 8px;
+  width: 100%;
+}
+.make button {
+  flex: 1;
+  padding: 10px 2px;
+}
+#pairs .spread {
+  flex-wrap: wrap;
+}
+#pairsText {
+  font-size: 14px;
+}
+#preview {
+  overflow-wrap: anywhere;
+}
+#preview details {
+  margin-top: 6px;
+}
+.previewControls {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 10px;
+  background: #fff;
+  padding: 8px 0;
+  z-index: 1;
+  flex-wrap: wrap;
+}
+#notice {
+  overflow-wrap: anywhere;
+}

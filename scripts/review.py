@@ -172,7 +172,7 @@ def build(plan, past, log, today, budget):
     queue = []
     available = remaining
     for *_, uid, cost in sorted(pending):
-        if cost <= available:
+        if remaining and cost <= available:
             available -= cost
             queue.append(uid)
     return dict(
