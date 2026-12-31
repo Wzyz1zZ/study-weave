@@ -20,3 +20,10 @@ python3 scripts/study.py serve
 打开 http://127.0.0.1:4289 ，用「添加课程」在临时库练习。按 Ctrl+C 停止服务。在线体验是独立文件，可离线打开 `docs/index.html`。切换中英文，先答错再做对变式，验证模拟次日仍能看到原题。
 
 Open the local URL above, add a course and practice in the temporary library. Press Ctrl+C to stop. Open `docs/index.html` directly to test the static demo in both languages. Miss the first question and solve the variation. The original should come back on the simulated next day.
+
+
+### Optional browser test
+
+With Playwright and Chromium installed, run `node tests/mentor.cjs`. Set `CHROME_BIN` to use a local Chromium executable and `TEST_PORT` to select a free loopback port. This test creates an isolated demo library, intercepts the model endpoint, and checks mobile layouts, portable lesson cards, drafting, original-question retries and saved explanations.
+
+Run `python3 scripts/build_starter.py` after changing `assets/mentor.js` or `assets/mark.svg`. It refreshes the embedded copies in `docs/mentor.html` so the lesson starter works offline and on GitHub Pages.

@@ -1,125 +1,87 @@
 <div align="center">
-  <img src="assets/mark.svg" width="52" alt="">
+  <img src="assets/mark.svg" width="48" alt="">
   <h1>StudyWeave · 织学</h1>
-  <p><strong>今天猜对的题，明天还能独立做对吗？</strong></p>
-  <p>一个能记住错题的 Codex 学习助手，把图解、随堂练习和间隔复习接在一起。</p>
-  <p><b><a href="https://wzyz1zz.github.io/study-weave/?lang=zh">▶ 在线试学 60 秒</a></b>　·　<a href="#本机安装">本机安装</a>　·　<a href="docs/field-test.md">设计依据</a>　·　<a href="README.en.md">English</a></p>
+  <p><strong>ChatGPT 和 Codex 里的私人大学导师</strong></p>
+  <p>一次讲透一个知识点。你先试，导师再找出你卡住的那一步。</p>
+  <p><b><a href="https://wzyz1zz.github.io/study-weave/mentor.html?platform=chatgpt">用 ChatGPT 开课</a></b>　·　<b><a href="docs/guide.md#codex">安装到 Codex</a></b>　·　<a href="https://wzyz1zz.github.io/study-weave/?lang=zh">互动试学</a>　·　<a href="README.en.md">English</a></p>
 </div>
 
-[![拖动曲柄，回答问题，模拟明天的复习。点击进入互动演示。](docs/preview.png)](https://wzyz1zz.github.io/study-weave/?lang=zh)
+[![私人大学导师开课页。选择 ChatGPT 或 Codex，填写主题和时间，预览并复制开课消息。点击试试齿轮公式推导。](docs/mentor.png)](https://wzyz1zz.github.io/study-weave/mentor.html?example=gear)
 
-**先试一道题。** [拖动曲柄](https://wzyz1zz.github.io/study-weave/?lesson=mechanics&lang=zh)，或 [挑战 Python 列表切片](https://wzyz1zz.github.io/study-weave/?lesson=python&lang=zh)。第一题勾选「我在猜」，做完变式后点「模拟明天复习」，看看原题是否回来。试玩无需安装和登录，刷新后清空本轮作答。也可以下载 [单文件演示](https://github.com/Wzyz1zZ/study-weave/raw/refs/heads/main/docs/index.html) 离线打开。
+## 私人大学导师模式
 
-| 你今天做了什么 | 织学下次怎么教 |
-| --- | --- |
-| 原题答错，变式答对 | 继续保留原题，独立复做后再移出待办 |
-| 看提示或没把握，但选对了 | 记录这次帮助，次日先独立验证 |
-| 今天只有 15 分钟 | 优先订正和到期内容，预计时间用完即暂停，明天恢复默认安排 |
-| 在网页做题，再回到 Codex | 读取同一份本地记录，按题目和原答继续讲解 |
+看懂一道例题，合上书却不知道第一步写什么？织学会先用一个熟悉的场景解释原理，再收起解法，让你自己做一步。卡住时可以只要一个提示。做对后，再换个条件试试，最后由你讲给导师听。
 
-## 本机安装
+**一段示例对话**　机械原理 · 标准直齿圆柱齿轮
 
-使用 Python 3.10+ 和现代浏览器。本地练习、导入、离线建课和复习只依赖 Python 标准库。启用 AI 功能需另行登录 Codex。
+> **你**　我记不住分度圆直径的公式，能带我推一遍吗？<br>
+> **导师**　想象把一根线绕在分度圆上，相邻两个齿的同一位置之间占一段弧长。这个长度叫齿距，用 p 表示，单位是毫米。齿轮有 z 个齿，整根线有多长？<br>
+> **你**　p × z，所以直径就是 p × z。<br>
+> **导师**　你数对了弧段，算出的 p × z 是一整圈的长度。要把周长换成直径，还要除以什么？
 
-**macOS / Linux**　在终端执行。
+[自己推一次 ↗](https://wzyz1zz.github.io/study-weave/mentor.html?example=gear)　·　[换成 Python 列表切片 ↗](https://wzyz1zz.github.io/study-weave/?lesson=python&lang=zh)
 
-```sh
-git clone https://github.com/Wzyz1zZ/study-weave.git "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
-cd "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
-python3 scripts/study.py demo
-```
+## 选一种方式开始
 
-**下载使用**　[获取 ZIP](https://github.com/Wzyz1zZ/study-weave/archive/refs/heads/main.zip)，解压后进入含 `SKILL.md` 的目录。在 Windows 可用 `py -3 scripts/study.py demo`。仅用本地学习台无需安装 Skill。要在 Codex 中调用，请把该目录改名为 `study-weave` 并放进 Codex 的 `skills` 目录，重新加载技能后在新对话输入下面这句话。
+| | ChatGPT | Codex + 本机学习台 |
+| --- | --- | --- |
+| 适合 | 临时补课、推公式、手机上做题 | 长期备考、讲义建课、错题复做 |
+| 开始 | [生成开课消息](https://wzyz1zz.github.io/study-weave/mentor.html?platform=chatgpt)，复制到对话，无需安装织学 | [安装一次](docs/guide.md#codex)，在对话中输入 `$study-weave` |
+| 下次继续 | 保留原对话，或复制一张接力卡 | 读取本机课程、作答和笔记 |
+| 要记住的区别 | 接力卡由你决定是否分享 | Codex 与学习台共用本机记录，接力卡本身不计分 |
 
-```text
-$study-weave 打开机械原理示例。先让我自己试，不要公布答案。
-```
+### ChatGPT
 
-<details>
-<summary>查看完整版学习台与错题反馈</summary>
+1. 打开[私人大学导师](https://wzyz1zz.github.io/study-weave/mentor.html?platform=chatgpt)，写下一个知识点和可用时间。想先看效果就点「试个例子」。
+2. 选一种教法，点「复制开课消息」，粘贴到 [ChatGPT](https://chatgpt.com/) 并发送。也可以直接把[导师说明](references/university-mentor.md)和问题一起发进对话。
+3. 做完第一题后，试着说「先别告诉我答案，只指出我哪一步开始错了」。下课时说「生成接力卡」，留给下一次对话。
 
-![学习台和交互图解](docs/lab.png)
+### Codex
 
-![错题反馈与图解入口](docs/correction.png)
-
-</details>
-
-## 用自己的资料开课
-
-**离线开练。** 点「添加课程 → 粘贴问答」，从表格粘贴两列或三列，也可以点「填入示例」。每行依次写题目、答案和可选提示。行首星号标记优先题。需要 3–60 行、至少三个不同答案。程序从其他答案中抽取干扰项，请在预览中核对每题只有一个正确答案。
+把下面这句发给 Codex 完成首次安装。也可以[手动安装或从旧版升级](docs/guide.md#codex)。
 
 ```text
-*水的化学式 | H₂O | 两个氢原子
-二氧化碳的化学式 | CO₂
-氧气的化学式 | O₂
+请从 https://github.com/Wzyz1zZ/study-weave 安装 study-weave 技能，SKILL.md 在仓库根目录。若已有旧版，请先检查安装位置并保留学习记录。
 ```
 
-**用 AI 编课。** 在「添加课程」里切到「Codex 编课」，填写主题、时间和参考内容。生成预览后，核对范围与答案，再点「保存并开始」。首次生成 1–3 个单元，每节有两道题。也可直接导入[课程 JSON](references/bridge.md)。进度快照不能直接当成课程导入。
+安装后在新对话里试试这一课。
 
-**在对话里开课。** 把教材、真题或课程大纲交给 Codex，再说一句话。下面是三次不同的对话。
+```text
+$study-weave 打开机械原理示例，用私人大学导师模式带我学 15 分钟。
+先让我观察曲柄转一圈时滑块怎么动。只问一题，等我答完再讲。
+```
 
-> $study-weave 用我给的讲义建立高数复习课。每天 30 分钟，优先老师标注的题。今天先学极限，配一张图和两道由浅入深的题。
+[已安装，换自己的主题 ↗](https://wzyz1zz.github.io/study-weave/mentor.html?platform=codex)　·　[下载 v2.2.0 源码 ZIP](https://github.com/Wzyz1zZ/study-weave/archive/refs/tags/v2.2.0.zip)
 
-> $study-weave 我把昨天的第三题重做了，这是手写过程。请先找出第一处错误，再出一道换条件的题。
+## 每一步都能换教法
 
-> $study-weave 继续上次的高数课。我今天只有 15 分钟，先复习最薄弱的知识点。结束后导出错题本。
-
-**分工。** Codex 负责读用户提供的材料、编课、核对主观题和记录反馈。网页负责浏览、单选自测、追问、复述与回顾。同一门课的两端共用本机 SQLite。纸上或对话里的回答，需要交给 Skill 批改后才会写入。浏览器中的普通问答和复述不会自动记分。
-
-**排课。** 默认先订正、再复习、再学新课，同类优先老师指定的单元。当天只在首次提交该单元时扣除预计分钟，重复练习不再扣，次日恢复默认预算。按天估算，不采集屏幕停留时间。首次独立答对后默认隔 1、3、7、14、30 天复习，提前重复答对不延长间隔。有考试日期时尽量在考前检查。信心选择可跳过，未记录帮助且没有标记猜测或不确定时，系统按独立答对处理。
-
-<details>
-<summary>看看 15 分钟后的学习小结与窄屏界面</summary>
-
-![今日小结](docs/day.png)
-
-<img src="docs/mobile.png" width="320" alt="窄屏学习台">
-</details>
-
-[查看新旧体验对比、研究来源和复现步骤](docs/field-test.md)
-
-## 可选功能
-
-| 想做什么 | 需要什么 |
+| 你选 | 导师怎么做 |
 | --- | --- |
-| 让 Codex 在网页里建课、画图、解释、回应复述 | 本机已登录的 Codex CLI。可用环境变量 `STUDY_WEAVE_CODEX` 指定可执行文件 |
-| 快速打印学习快照 | XeLaTeX、ctex、TikZ、amsmath 等常用宏包和中文字体 |
-| 带公式与导图的完整讲义 | 让 Skill 根据 [排版指南](references/latex-export.md) 整理正文、图和题目后编译 |
-| 总结思维导图 | SVG 使用标准库，PNG 另需 Pillow 和中文字体，见 [示例输入](examples/summary-map.json) |
+| **从头讲** | 从用途和生活例子开始，只补当前缺的前置知识 |
+| **推公式** | 解释适用条件、符号和单位，写清推导、代入与检验 |
+| **只给提示** | 留一个线索，等你动笔，不透露答案和上次选项 |
+| **独立练习** | 先闭卷回忆，再由基础题过渡到变式和典型考法 |
+| **我来讲** | 听你复述，指出一个关键遗漏，追问理由或边界条件 |
 
-在仓库根目录执行下面的命令。macOS 上 `sh scripts/sw` 会优先复用 Good Learning 的独立 Python 和 TinyTeX 环境，也可把它替换为 `python3 scripts/study.py`。
+老师划过重点，可以把范围一起交给导师。织学会区分要理解的原理、要记忆的内容和有材料依据的考试要求。
 
-```sh
-sh scripts/sw doctor
-sh scripts/sw list
-sh scripts/sw today slider-lab
-sh scripts/sw status slider-lab
-sh scripts/sw open slider-lab K01 --tutor
-sh scripts/sw export slider-lab ../study-snapshot
-sh scripts/sw export slider-lab ../study-print --pdf
-```
+## 今天猜对的题，明天还能独立做对吗？
 
-导出目标必须是新目录。快速打印保留纯文本，数学公式按源码呈现。只在有相应内容时生成错题本和本轮练习。完整讲义支持单独排版。仅编译自己审核过的 Markdown 和 TeX 源码。
+[![互动体验。拖动曲柄，尝试答题，再模拟次日复习。](docs/preview.png)](https://wzyz1zz.github.io/study-weave/?lang=zh)
 
-## 数据、成本与边界
+[试学 60 秒](https://wzyz1zz.github.io/study-weave/?lang=zh)　第一题勾「我在猜」，答完变式后点「模拟明天复习」。试玩只保留本轮进度，刷新即清空。
 
-- 默认地址为 `http://127.0.0.1:4189`。用 `STUDY_WEAVE_PORT` 改端口，`STUDY_WEAVE_HOME` 改数据目录。两个环境共存时同时区分目录和端口。需要前台运行可用 `sh scripts/sw serve`，按 Ctrl+C 停止。后台服务在关闭网页后仍会运行。
-- 本地文件默认在 `~/.study-weave/`，数据库未加密。程序不推送学习记录到 GitHub，不提供多设备云同步。向 Codex 提交的内容会由所使用的模型服务处理。选择「Codex 编课」生成时会发送主题、每日时长和粘贴的参考内容。发起追问时会携带该单元内容、近期作答和相关问答，消耗 Codex 额度。网页调用禁用 shell、插件和网页搜索。生成结果可能出错，请对照原资料核实。
-- 从旧版更新时先备份数据库，停止旧的本机服务，更新技能目录后重新运行 open 并刷新页面。初次启动会添加按日预算表，保留原有课程、问答和作答。
-- 可按 [迁移说明](references/bridge.md) 增量导入原 Vibe 项目问答。旧 Good Learning 文档由 Skill 按来源整理。两个原安装保留各自数据，不在后台改写。
-- 在 macOS 上实测过。其他平台请先运行 doctor，检查 Codex CLI 路径、字体和 TeX。桌面和窄屏布局使用同一套网页，服务仅对本机开放。
+本机学习台会记住真实作答。看过提示、猜对或答错的题会留在待办里，独立答对原题后才移出。你还可以按「有把握却答错」筛选，写下自己的订正思路，下一次从具体错步继续。
 
-## 参与开发
+**跨平台续学**　在 ChatGPT 说「生成接力卡」，复制给 Codex 并加上 `$study-weave 按接力卡继续`。反向切换时在学习台点「导师接力」。两端通过你复制的文字交接，不会自动同步账号或上传整个题库。[查看接力卡示例和隐私说明](docs/guide.md#handoff)
 
-觉得有用，可以点 **Star** 收藏，或者用试玩页的「复制挑战链接」邀请同学试一道题。链接只包含题型和语言。
+## 教程与下载
 
-欢迎[反馈体验问题](https://github.com/Wzyz1zZ/study-weave/issues/new/choose)，也欢迎贡献一门短课。请先看[贡献指南](CONTRIBUTING.md)。
+- [完整上手教程](docs/guide.md) · [讲义建课与错题复习](docs/guide.md#practice) · [常见问题](docs/guide.md#faq)
+- [v2.2.0 发布说明](https://github.com/Wzyz1zZ/study-weave/releases/tag/v2.2.0) · [离线开课页](https://github.com/Wzyz1zZ/study-weave/raw/v2.2.0/docs/mentor.html) · [课程接口](references/bridge.md)
+- [设计依据与试用记录](docs/field-test.md) · [贡献指南](CONTRIBUTING.md) · [反馈问题](https://github.com/Wzyz1zZ/study-weave/issues/new/choose)
 
-```sh
-python3 -m unittest discover -s tests -v
-```
-
-
+如果这套方法帮你独立做出了一道原先不会的题，欢迎点 **Star** 收藏。也欢迎分享你在哪一步卡住、希望导师怎样提示。请用自编示例，避免公开个人资料和试卷原文。
 
 ## 来源与许可
 

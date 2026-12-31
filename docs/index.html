@@ -496,6 +496,21 @@
           gap: 8px;
         }
       }
+      #mentorLink {
+        color: var(--main);
+        font-size: 14px;
+        font-weight: 650;
+        padding: 6px;
+      }
+      @media (max-width: 650px) {
+        header {
+          flex-wrap: wrap;
+          row-gap: 10px;
+        }
+        nav {
+          flex-wrap: wrap;
+        }
+      }
     </style>
   </head>
   <body>
@@ -515,6 +530,12 @@
         >StudyWeave</b
       >
       <nav>
+        <a
+          id="mentorLink"
+          target="_blank"
+          rel="noopener noreferrer"
+          href="https://wzyz1zz.github.io/study-weave/mentor.html"
+        ></a>
         <button id="language"></button
         ><a
           class="main"
@@ -1046,6 +1067,7 @@
               "Drag the angle or play a full turn. Watch when the slider changes direction.",
             );
         set("label", "本轮记录", "Your session");
+        set("mentorLink", "私人大学导师 ↗", "Personal tutor ↗");
         set("copy", "复制挑战链接", "Copy challenge link");
         set(
           "privacy",

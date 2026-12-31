@@ -928,3 +928,427 @@ textarea:focus-visible {
 #notice {
   overflow-wrap: anywhere;
 }
+
+/* First lesson */
+body:is(.welcome, .focused) :is(aside, main > header) {
+  display: none;
+}
+body:is(.welcome, .focused) main {
+  margin: 0;
+}
+body.welcome {
+  background: linear-gradient(135deg, #fafbff, #eef3fc);
+  min-height: 100vh;
+}
+.welcome #room {
+  max-width: 1110px;
+  margin: 0 auto;
+  padding: clamp(22px, 5vh, 56px) 0;
+}
+.introLogo {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  font-size: 21px;
+  font-weight: 740;
+  letter-spacing: -0.5px;
+}
+.introLogo span {
+  color: var(--light);
+  font-size: 16px;
+  font-weight: 500;
+}
+.intro {
+  margin: 30px 0 36px;
+  display: grid;
+  grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.2fr);
+  gap: clamp(20px, 4vw, 60px);
+  align-items: center;
+  background:
+    radial-gradient(ellipse at 95% 16%, #344275 0%, transparent 68%), #15213b;
+  border-radius: 26px;
+  padding: clamp(24px, 4vw, 56px);
+  box-shadow: 0 16px 35px #24327612;
+}
+.introCopy .over {
+  color: var(--mint);
+}
+.introCopy h1 {
+  font-size: clamp(30px, 3.8vw, 51px);
+  color: white;
+  line-height: 1.24;
+  letter-spacing: -0.035em;
+  margin: 19px 0 15px;
+}
+.introCopy p {
+  color: #c8d4ec;
+  max-width: 23em;
+  font-size: 16px;
+  margin: 0 0 24px;
+}
+.introCopy .solid {
+  background: #70e4c4;
+  color: #102440;
+  padding: 12px 22px;
+}
+.introCopy .solid:hover {
+  background: #99f9da;
+}
+.intro .graph {
+  margin: 0;
+  border: none;
+  background-color: #f7f9ff;
+  border-radius: 18px;
+}
+.startGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin: 16px 0 18px;
+}
+.startGrid button {
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 21px 24px;
+  border-radius: 16px;
+  font-size: 16px;
+}
+.startGrid span {
+  display: block;
+  color: var(--light);
+  font-weight: 400;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.startGrid button:hover {
+  border-color: #adabfd;
+  box-shadow: 0 4px 16px #25257510;
+}
+.privacyNote {
+  font-size: 13px;
+  color: var(--light);
+}
+
+/* Handoff */
+#mentorOpen,
+.focusToggle {
+  color: #5142ca;
+  background: #f2f0ff;
+  border-color: #e2defe;
+}
+#mentorOpen:hover,
+.focusToggle:hover {
+  background: #e7e3ff;
+}
+#mentorDialog {
+  width: min(590px, 95vw);
+  max-width: 95vw;
+}
+#mentorDialog p {
+  font-size: 14px;
+}
+#mentorDialog .actions {
+  gap: 8px;
+}
+#mentorStatus:not(:empty) {
+  margin-top: 12px;
+  color: #076b52;
+}
+.mentorOptions,
+.recordTools,
+.upNext,
+.verifyStrip,
+.restored {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.mentorOptions {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 24px;
+}
+.mentorOptions label {
+  margin: 0;
+}
+#mentorMode,
+#recordType,
+#recordSearch {
+  background: white;
+  color: var(--ink);
+  border: 1px solid #d0d9e8;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  width: auto;
+  min-width: 0;
+}
+#recordType,
+#mentorMode {
+  appearance: auto;
+}
+#mentorMode {
+  display: block;
+  margin-top: 5px;
+  min-width: 150px;
+}
+#mentorPreview {
+  background: #f9faff;
+  font-size: 14px;
+  line-height: 1.65;
+}
+label.attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  font-size: 14px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.attach input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--purple);
+}
+.recordTools {
+  margin: 18px 0;
+  gap: 14px;
+}
+#recordSearch {
+  flex: 1 1 210px;
+}
+.recordTools small {
+  min-width: 3em;
+}
+article small,
+.upNext > div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.upNext,
+.verifyStrip {
+  padding: 18px 22px;
+  border-radius: 15px;
+  background: #edeaff;
+  margin: 14px 0;
+}
+.upNext h2 {
+  margin-top: 3px;
+}
+.upNext small {
+  color: #5142ca;
+}
+.verifyStrip {
+  background: #e4f5f1;
+  color: #146b59;
+  padding: 12px 22px;
+  font-size: 14px;
+}
+.verifyStrip .link {
+  color: inherit;
+}
+.timeTrack {
+  height: 5px;
+  margin: 0 0 14px;
+  border-radius: 5px;
+  background: #344364;
+}
+.timeTrack i {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+}
+.restored {
+  background: #e9f7f3;
+  color: #15624e;
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  margin: 8px 0;
+}
+.answered {
+  margin: 15px 0 9px;
+}
+.quiz a.action {
+  display: block;
+  margin: 10px 0;
+  text-align: center;
+}
+.focusToggle {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.shortcuts {
+  text-align: center;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--light);
+}
+#leaveFocus,
+#syncNotice {
+  position: fixed;
+  z-index: 5;
+  background: var(--ink);
+  color: white;
+  box-shadow: 0 4px 16px #14203925;
+}
+#leaveFocus {
+  right: 4%;
+  top: 12px;
+}
+#syncNotice {
+  right: 4%;
+  bottom: 18px;
+}
+#quiz {
+  scroll-margin: 70px;
+}
+.focused #room {
+  max-width: 700px;
+  margin: 68px auto;
+}
+.focused #room > .spread .actions,
+.focused #room > .sub,
+.focused .syllabus,
+.focused .lecture,
+.focused #focusToggle,
+.focused #fold {
+  display: none;
+}
+.focused #room .cols {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 18px;
+}
+.focused .quiz {
+  padding: clamp(18px, 4vw, 36px);
+  box-shadow: 0 12px 45px #1d346009;
+}
+.focused .choice {
+  padding: 14px;
+}
+.focused #promptText {
+  font-size: 19px;
+}
+.focused .focus {
+  padding: 10px 16px;
+  text-align: center;
+}
+.focused .focus :is(.over, h2, p) {
+  display: none;
+}
+@media (max-width: 740px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 18px 0 28px;
+    padding: 22px;
+    gap: 16px;
+  }
+  .introCopy p {
+    font-size: 14px;
+    margin: 0 0 14px;
+  }
+  .introCopy h1 {
+    margin: 12px 0 8px;
+  }
+  .introCopy .solid {
+    padding: 9px 16px;
+  }
+  .startGrid {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin-top: 11px;
+  }
+  .startGrid button {
+    padding: 14px 17px;
+    font-size: 15px;
+  }
+  .startGrid span {
+    margin: 3px 0 0;
+    font-size: 13px;
+  }
+  .intro .controls {
+    gap: 6px;
+  }
+  .intro #rotation {
+    width: 0;
+  }
+  header #mentorOpen {
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+  header .actions {
+    max-width: 100%;
+    gap: 5px;
+  }
+  .recordTools {
+    gap: 8px;
+  }
+  .upNext,
+  .verifyStrip {
+    padding: 15px;
+  }
+  .mentorOptions {
+    gap: 9px;
+  }
+  #mentorMode {
+    min-width: 110px;
+  }
+  #mentorDialog h2 {
+    font-size: 19px;
+  }
+  #mentorDialog textarea {
+    max-height: 26dvh;
+  }
+  .shortcuts {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  header {
+    height: auto;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 10px 4%;
+  }
+  #trail {
+    max-width: 100%;
+    width: 100%;
+  }
+  header .actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+@media (pointer: coarse) {
+  .shortcuts {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a.action {
+    transition: none;
+  }
+}
+
+#recordThought {
+  width: 100%;
+  margin-top: 12px;
+  color: #5142ca;
+}
+#thoughtStatus:not(:empty) {
+  margin-top: 10px;
+}
+.focused .cols:not(.recalling) > div:first-child {
+  display: none;
+}
+.welcome .graph svg {
+  min-width: 0;
+}

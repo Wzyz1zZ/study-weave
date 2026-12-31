@@ -1,51 +1,70 @@
-# StudyWeave
+<div align="center">
+  <img src="assets/mark.svg" width="48" alt="">
+  <h1>StudyWeave · 织学</h1>
+  <p><strong>A personal university tutor for ChatGPT and Codex</strong></p>
+  <p>Work through one idea at a time. Try a step, get a hint, then teach it back.</p>
+  <p><b><a href="https://wzyz1zz.github.io/study-weave/mentor.html?platform=chatgpt">Open the lesson starter</a></b> · <a href="#codex">Install in Codex</a> · <a href="https://wzyz1zz.github.io/study-weave/?lang=en">Try a 60-second lesson</a> · <a href="README.md">中文</a></p>
+</div>
 
-**Let your last mistake choose your next lesson.** A local-first Codex Skill for visual lessons, practice and spaced review. [中文说明](README.md)
+[![An interactive slider-crank challenge. Try a question, change one condition, then simulate tomorrow’s review.](docs/preview-en.png)](https://wzyz1zz.github.io/study-weave/?lang=en)
 
-[**Try a 60-second lesson**](https://wzyz1zz.github.io/study-weave/?lang=en) · [Python challenge](https://wzyz1zz.github.io/study-weave/?lesson=python&lang=en) · [Download ZIP](https://github.com/Wzyz1zZ/study-weave/archive/refs/heads/main.zip)
+## What does a lesson feel like?
 
-[![Use a slider-crank to see how guided practice works](docs/preview-en.png)](https://wzyz1zz.github.io/study-weave/?lang=en)
+> **Student**　I can never remember the formula for a gear’s pitch diameter.<br>
+> **Tutor**　Imagine wrapping a thread around the pitch circle. Each tooth takes up one pitch, p, measured in millimetres along the thread. With z teeth, how long is the thread?<br>
+> **Student**　p times z. That must be the diameter.<br>
+> **Tutor**　You counted the intervals correctly. The thread goes all the way around the circle, so you found the circumference. What would you divide by to get the diameter?
 
-Select “I'm guessing” on the first question. Answer a variation, then jump to tomorrow. Does the first question come back? The bilingual preview runs in memory and resets on reload. No account required. You can also open [docs/index.html](docs/index.html) offline.
+This sample exchange shows how the tutor isolates one error and waits for the student to fix it. Ask for a first-principles explanation, a derivation, a single hint, an independent exercise or a chance to teach the idea back.
 
-Drag the crank through a full turn. How many round trips does the slider make? Pick an answer, inspect the feedback and try a variation. The tutor can use your actual response without asking you to retype it.
+## ChatGPT
 
-## Try it locally
+No local installation is needed. Paste the following into a new conversation and replace the topic.
 
-Python 3.10+ and a modern browser are enough for the interactive demo. The interface and bundled teaching prompts are in Chinese.
+```text
+Be my personal university tutor. I have 15 minutes to learn Python list slicing.
+Explain what it solves with an everyday example before naming the technical terms.
+Teach one idea and ask one question. Stop and wait for my answer.
+If I get stuck, offer one hint without revealing the answer. Point out the first
+mistake in my reasoning and let me try again. Change the example after I succeed.
+Then ask me to teach it back. When I say “wrap up”, give me a short handoff
+with the topic, my reasoning, any help used and the next unanswered question.
+```
+
+For the full tutor instructions, use the [lesson starter](https://wzyz1zz.github.io/study-weave/mentor.html?platform=chatgpt) or [Markdown instructions](references/university-mentor.md). Both use Chinese. Select **ChatGPT**, enter a topic and minutes, choose a mode and press **复制开课消息**. Paste into [ChatGPT](https://chatgpt.com/) and add “Please teach me in English.” The starter does not send your text anywhere.
+
+## Codex
+
+Use Codex for courses built from your notes, local history and spaced review. Ask Codex to install the skill from `https://github.com/Wzyz1zZ/study-weave` at tag `v2.2.0`. The repository root contains `SKILL.md`.
+
+For a manual install, download the [v2.2.0 ZIP](https://github.com/Wzyz1zZ/study-weave/archive/refs/tags/v2.2.0.zip) and place the extracted folder at `~/.agents/skills/study-weave`. Keep your existing installation path when upgrading. Back up your study data first. See the [Codex skill locations](https://learn.chatgpt.com/docs/build-skills).
+
+Try this in a new Codex conversation.
+
+```text
+$study-weave Teach me in English using my lecture notes. I have 20 minutes.
+Start with one concrete example, ask one question and wait. Save my reasoning
+when we correct an error. Next time, check the original question first.
+```
+
+### Local practice
+
+Run these commands from the folder containing `SKILL.md`. The local study room needs Python 3.10+ and a modern browser. On Windows use `py -3` in place of `python3`.
 
 ```sh
-git clone https://github.com/Wzyz1zZ/study-weave.git "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
-cd "${CODEX_HOME:-$HOME/.codex}/skills/study-weave"
+python3 scripts/study.py doctor
 python3 scripts/study.py demo
 ```
 
-On Windows, extract the ZIP and run `py -3 scripts/study.py demo` in the directory containing SKILL.md. Only the optional AI features require Codex.
+The room’s labels are in Chinese. **添加课程 → 粘贴问答** creates a practice deck offline. Paste 3–60 lines of questions and answers separated by tabs or pipes. An optional third column gives a hint. Review the choices before saving. The [interactive preview](https://wzyz1zz.github.io/study-weave/?lesson=python&lang=en) is available in English and resets on reload.
 
-**Make a deck from your own notes, offline.** Open 添加课程 → 粘贴问答. Paste 3–60 lines with a question, an answer and an optional hint separated by tabs or pipes. The app uses other answers as distractors. Review the choices for ambiguity before saving. Try this example in a UTF-8 file named `notes.tsv`.
+### Switch platforms
 
-```text
-*Capital of Japan | Tokyo | On Honshu
-Capital of Peru | Lima
-Capital of Kenya | Nairobi
-```
+Ask ChatGPT for a handoff and paste it into Codex with `$study-weave Resume from this handoff. Check my local progress first.` To go back, choose **导师接力 → ChatGPT** in the room and review the text before copying. Question text is opt-in. ChatGPT does not automatically read the local database. A pasted summary is context and cannot award credit.
 
-```sh
-python3 scripts/study.py cards notes.tsv "World capitals" --minutes 10
-python3 scripts/study.py open
-```
+Codex and the local room share a study history. Try a variation after a mistake, then retry the original from **错题本**. An independent answer to that exact question clears it. A hint, a guess or low confidence leaves it open for another check. Use **用自己的话记下思路** to save a reflection without changing your score.
 
-Reload Codex skills and try this prompt.
-
-> $study-weave Create a three-lesson course from my notes. I have 20 minutes a day. Give me a diagram and a short quiz, then use my mistakes to plan the next session.
-
-The Skill builds lessons and grades submitted free responses. The website grades multiple-choice questions locally. Both read the same SQLite database. Questions and teach-back notes never count as passing a quiz. Incorrect attempts go first, followed by due reviews and new material. Review intervals are 1, 3, 7, 14 and 30 days. The demo has a separate course ID.
-
-## What happens after a wrong answer?
-
-Try a variation, then retry the original question from the error log. Only an independent answer to that same question clears it. You can hide explanations and choices until you have tried recalling the answer. Using hints or reporting low confidence schedules another check the next day. A correct response with no reported uncertainty or recorded help counts as independent.
-
-Adjust today's total minutes without changing tomorrow's defaults. Each unit is charged once on submission using its estimated duration. A future exam can shorten the review interval. [Design notes, evidence and test scenarios in Chinese](docs/field-test.md).
+[Detailed Chinese guide](docs/guide.md) · [Release notes](https://github.com/Wzyz1zZ/study-weave/releases/tag/v2.2.0) · [Design notes and test scenarios](docs/field-test.md)
 
 ## Tools and privacy
 

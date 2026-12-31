@@ -45,6 +45,55 @@ class Fixture(unittest.TestCase):
             )
 
 
+class Mentor(Fixture):
+    def test_standalone_starter(self):
+        import build_starter
+
+        page = build_starter.PAGE.read_text(encoding="utf-8")
+        self.assertEqual(page, build_starter.render(page))
+        self.assertNotIn("../assets/", page)
+        self.assertNotIn("<script src=", page)
+    def test_handoff_has_no_private_attempts_or_answers(self):
+        self.answer("K01", 2)
+        state = s.state(self.db, self.cid)
+        u = state["units"][0]
+        u["lesson"] = "DO_NOT_EXPORT_LESSON"
+        u["source"] = "DO_NOT_EXPORT_PATH"
+        state["notes"] = [{"q": "DO_NOT_EXPORT_NOTE"}]
+        u["last"]["answer"] = "DO_NOT_EXPORT_RESPONSE"
+        u["last"]["expected"] = "DO_NOT_EXPORT_KEY"
+        card = study.handoff(state)
+        self.assertIn("私人大学导师", card)
+        self.assertIn(u["title"], card)
+        self.assertNotIn(u["question"]["q"], card)
+        self.assertNotIn("DO_NOT_EXPORT", card)
+        full = study.handoff(state, "K01", True)
+        self.assertIn(u["question"]["q"], full)
+        self.assertNotIn("DO_NOT_EXPORT", full)
+        self.assertEqual(len(s.history(self.db, self.cid)), 1)
+
+    def test_handoff_respects_time_and_unit(self):
+        state = s.state(self.db, self.cid)
+        self.assertIn("新课", study.handoff(state))
+        with self.assertRaises(ValueError):
+            study.handoff(state, "unknown")
+        state["queue"] = []
+        state["daily"]["remaining"] = 0
+        card = study.handoff(state, "K02")
+        self.assertIn(state["units"][1]["title"], card)
+        self.assertIn("计划已结束", card)
+        self.assertIn("还剩 0 分钟", card)
+
+    def test_handoff_prefers_pending_written_question(self):
+        state = s.state(self.db, self.cid)
+        unit = state["units"][0]
+        unit["writtenReview"] = {"q": "WRITTEN", "source": "PRIVATE_SOURCE"}
+        card = study.handoff(state, question=True)
+        self.assertIn("WRITTEN", card)
+        self.assertNotIn("PRIVATE_SOURCE", card)
+        self.assertNotIn(unit["question"]["q"], card)
+
+
 class Ledger(Fixture):
     def test_no_spoilers(self):
         st = s.state(self.db, self.cid)

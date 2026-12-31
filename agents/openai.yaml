@@ -1,4 +1,4 @@
 interface:
   display_name: "StudyWeave · 织学"
-  short_description: "串联图解、备考计划、真实作答与错题复习，跨会话接着学"
-  default_prompt: "用 $study-weave 继续今天的学习，先看上次的错题，再用图解和变式题检验理解。"
+  short_description: "私人大学导师，讲直觉、推公式、逐题纠错，支持接力续学"
+  default_prompt: "$study-weave 以私人大学导师模式带我学习。按已有进度继续，每次只教一个知识点，出一道题后等我回答。"

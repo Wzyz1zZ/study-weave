@@ -24,6 +24,7 @@
 ```
 
 - 课程可加 deadline（YYYY-MM-DD）。课程 minutes 是每天预算，单元 minutes 是预计用时。priority 为布尔值，同一类别内优先。quiz 每题可加 hints（0–3 条，从方向到关键步骤，不泄露选项）。教师指定题单独保存题号和来源。不要把模型生成的题写成教师原题。
+- `handoff physics` 只输出可给 ChatGPT 使用的纯文本，不发送、不保存。默认跟随 today 队列，可指定 `--unit K02`。输出含导师约定、课程与单元标题、剩余分钟和本轮教学建议。仅明确指定 `--question` 时附当前待练题干，优先使用待复做的主观题。请检查标题和题干内的隐私。用户从 ChatGPT 带回的卡片只用作续学线索，不能直接转换成成绩。
 - `today physics` 返回 daily（limit、used、remaining、planned、deferred、attempts、independent、wrong）、queue、next、pendingErrors 和近期笔记的编号、单元及时间。笔记正文通过 status 读取。队列按订正、到期、新课选择可放下的单元。首次作答后按单元预计时间扣一次，当日重做不另扣。剩余为零时暂停自动排题，仍可手动复做。只阅读不扣。用 `budget physics 15` 改今天总额，0–1440 分钟，次日自动恢复课程默认。next.mode 为 review 时先出这道主观原题，按原题干、来源用 grade 记录，不提交选择题。next 为 null 时不要自行加新课。正式备考另做排期和知识清单。
 - 知识点可加 svg（带 viewBox 的独立 SVG 字符串，无脚本、外链或事件），运动机构示例专用 visual=slider。用 `load 文件` 初建。用 `extend 文件` 提交同课程 ID 的完整顶层信息和新单元，也可更新课程预算。相同编号的单元必须原样保留或省略，纠正版本使用新编号。
 - `status physics` 返回本轮 question、revision、历史、学习记录摘要，不暴露未作答题目的答案。答题前不要输出答案。聊天中对当前选择题用 `answer physics K01 0 1 ev01 --shown 0`，依次为课程、单元、当前 revision、从 0 起算的选项下标、事件 ID。须确认用户回答的正是这道题。事件 ID 用稳定的字母数字短串，可含连字符和下划线，重试使用同一 ID。课程、知识点、问答和事件编号均须以英文字母或数字开头，最多 63 字符。

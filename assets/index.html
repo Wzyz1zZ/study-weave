@@ -42,7 +42,7 @@
       </nav>
       <section id="side"></section>
       <footer>
-        <button id="add">＋　添加课程</button
+        <button id="add" aria-label="添加课程">＋　添加课程</button
         ><small><i></i> 本机存储 · SQLite</small>
       </footer>
     </aside>
@@ -51,7 +51,8 @@
         <div id="trail"></div>
         <div class="actions">
           <button id="budget" hidden></button
-          ><button id="download">导出记录　↓</button>
+          ><button id="mentorOpen" class="border">导师接力</button
+          ><button id="download">导出记录</button>
         </div>
       </header>
       <div id="room"></div>
@@ -154,10 +155,65 @@ $study-weave 请根据我附上的资料建课，优先老师指定题，每天 
       </div>
       <button id="apply" class="solid">更新今天的计划</button>
     </dialog>
+    <dialog id="thoughtDialog" aria-labelledby="thoughtTitle">
+      <form method="dialog"><button aria-label="关闭">×</button></form>
+      <div class="over">我的思路</div>
+      <h2 id="thoughtTitle"></h2>
+      <label
+        >如果讲给同学听，你会怎么说？
+        <textarea
+          id="thought"
+          rows="5"
+          maxlength="850"
+          placeholder="当时我是这样想的……下次先检查……"
+        ></textarea>
+      </label>
+      <p class="notice">
+        保存到本机学习记录。不计分。之后用本节追问时，导师可能会参考这段思路。
+      </p>
+      <button class="solid" id="saveThought" disabled>保存思路</button>
+      <div role="status" id="thoughtStatus"></div>
+    </dialog>
+    <dialog id="mentorDialog" aria-labelledby="mentorTitle">
+      <form method="dialog"><button aria-label="关闭">×</button></form>
+      <div class="over">私人大学导师</div>
+      <h2 id="mentorTitle">接着学 · <span id="mentorUnit"></span></h2>
+      <div class="segmented make">
+        <button data-platform="chatgpt">ChatGPT</button>
+        <button data-platform="codex">Codex</button>
+      </div>
+      <p id="mentorNext"></p>
+      <div class="mentorOptions">
+        <label>这次想怎么学<select id="mentorMode"></select></label>
+        <label class="attach"
+          ><input type="checkbox" id="attachQuestion" />附上题干</label
+        >
+      </div>
+      <label
+        >发送前预览 · 只含下方文字<textarea
+          id="mentorPreview"
+          rows="7"
+          readonly
+        ></textarea>
+      </label>
+      <p class="notice">
+        不会自动发送。请检查课程名和题干是否含私人信息。ChatGPT
+        与本机记录需手动接力。
+      </p>
+      <div class="actions">
+        <button id="mentorCopy" class="solid">复制到剪贴板</button>
+        <button id="mentorSave" class="border">保存为文本 ↓</button>
+      </div>
+      <div id="mentorStatus" role="status"></div>
+    </dialog>
+    <button id="leaveFocus" hidden>退出专注　Esc</button>
+    <button id="syncNotice" hidden>学习记录有更新，点击刷新 ↻</button>
     <div id="toast" role="status" hidden></div>
     <script src="/_vendor/katex/katex.min.js"></script>
     <script src="/assets/vendor/purify.min.js"></script>
+    <script src="/assets/mentor.js"></script>
     <script src="/assets/room.js"></script>
+    <script src="/assets/handoff.js"></script>
     <script src="/assets/create.js"></script>
   </body>
 </html>

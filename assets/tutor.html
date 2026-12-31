@@ -548,6 +548,20 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+.previous-attempt summary { color:var(--accent); cursor:pointer; font-weight:600; font-size:14px }
+.previous-attempt[open] summary { margin-bottom:10px }
+#mentorMoves { display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-bottom:8px }
+#mentorMoves button { padding:5px 10px; border-radius:16px; background:var(--sheet); font-size:13px; border:1px solid var(--rule); cursor:pointer }
+#mentorMoves button:is(:hover,:focus-visible) { border-color:var(--accent); color:var(--accent) }
+#mentorMoves button:disabled { opacity:.52 }
+@media(max-width:510px){
+  #mentorMoves {flex-wrap:nowrap;overflow-x:auto}
+  #mentorMoves button{font-size:12px;padding:6px 5px;white-space:nowrap;flex:1}
+  .top {gap:6px;padding:8px 12px}
+  .top .crumbs {order:10;flex-basis:100%}
+  .top #btn-map {margin-left:auto}
+  #ask-input{font-size:16px}
+}
 </style>
 
 <div class="app" id="app">
@@ -565,6 +579,7 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
     <div class="scroll" id="stream-scroll"><div class="grid" id="stream"></div></div>
     <form class="composer" id="ask-form">
       <div class="grid"><div class="composer-in">
+        <div id="mentorMoves" role="group" aria-label="选择导师提问方式，只填入不发送"></div>
         <div class="ask-row">
           <label class="sr" for="ask-input">你的问题</label>
           <textarea id="ask-input" rows="1" placeholder="问 Codex，也可以选中上文追问"></textarea>
@@ -588,4 +603,5 @@ small { display: block; font-size: 12.5px; color: var(--ink-3); line-height: 1.5
 <script src="/_vendor/katex/katex.min.js"></script>
 <script type="application/json" id="topic-data">__TOPIC_JSON__</script>
 <script type="application/json" id="spec-data">__SPEC_JSON__</script>
+<script src="/assets/mentor.js"></script>
 <script src="/assets/tutor.js"></script></html>
